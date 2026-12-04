@@ -67,7 +67,7 @@ export default function CartDrawer() {
                 <ul className="lines">
                   {lines.map(({ art, qty }) => (
                     <li key={art.id} className="line">
-                      <div className="thumb" style={{ "--accent": art.accent }}><ArtImage art={art} /></div>
+                      <div className="thumb" style={{ "--accent": art.accent }}><ArtImage art={art} sizes="96px" /></div>
                       <div className="line-info">
                         <span className="card-title">{art.title}</span>
                         <span className="card-meta">{art.type}</span>

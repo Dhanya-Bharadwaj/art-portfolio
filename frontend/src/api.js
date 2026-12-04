@@ -24,6 +24,10 @@ export const createOrder = (payload) => request("/api/orders", { method: "POST",
 export const verifyOrder = (payload) => request("/api/orders/verify", { method: "POST", body: JSON.stringify(payload) });
 export const sendMessage = (payload) => request("/api/contact", { method: "POST", body: JSON.stringify(payload) });
 
+// Address helpers for checkout (the server asks free public services, so these may come back "not found")
+export const lookupPincode = (pin) => request(`/api/pincode/${encodeURIComponent(pin)}`);
+export const reverseGeocode = (lat, lon) => request(`/api/reverse-geocode?lat=${lat}&lon=${lon}`);
+
 // Quietly tells the shop that someone opened a piece or added it to the cart (this feeds "Best sellers").
 // Each person is counted once per visit for each piece, and a failure is never shown to anyone.
 export function trackEvent(id, event) {

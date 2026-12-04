@@ -160,15 +160,17 @@
 
 
 import os
+import re
 import secrets
 import uuid
 from typing import Literal
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 import db
+import geo
 import notify
 import payments
 
@@ -228,8 +230,9 @@ class TrackIn(BaseModel):
 
 class ContactIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    email: str = Field(min_length=3, max_length=120)
     message: str = Field(min_length=1, max_length=2000)
+    id_token: str | None = Field(default=None, max_length=4000)  # from "Continue with Google": proves the email is real
+    email: str | None = Field(default=None, max_length=120)      # only used while Google sign-in isn't switched on
 
 
 def _safely(fn, *args):
@@ -342,7 +345,23 @@ def contact(body: ContactIn):
     import json
     from datetime import datetime, timezone
 
-    record = {**body.model_dump(), "created_at": datetime.now(timezone.utc).isoformat()}
+    # who is writing? A Google sign-in gives a verified email; otherwise we take the typed one.
+    if body.id_token:
+        try:
+            who = db.verify_google_token(body.id_token)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[contact] sign-in check failed: {type(exc).__name__}: {exc}")
+            raise HTTPException(401, "Please sign in with Google again and resend.")
+        email, verified = who["email"], True
+    elif body.email and re.match(r"^\S+@\S+\.\S+$", body.email.strip()):
+        email, verified = body.email.strip(), False
+    else:
+        raise HTTPException(400, "Please sign in with Google or give an email address, so I can reply.")
+
+    record = {
+        "name": body.name.strip(), "email": email, "email_verified": verified,
+        "message": body.message.strip(), "created_at": datetime.now(timezone.utc).isoformat(),
+    }
     if db.USE_FIRESTORE:
         db._firestore().collection("messages").add(record)
     else:
@@ -350,6 +369,28 @@ def contact(body: ContactIn):
             f.write(json.dumps(record) + "\n")
     _safely(notify.contact_message, record)  # lands in your inbox
     return {"ok": True}
+
+
+@app.get("/api/pincode/{pin}")
+def pincode(pin: str):
+    """PIN code -> city and state, so checkout can fill them in. Never an error for the shopper."""
+    try:
+        found = geo.lookup_pincode(pin)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[pincode] lookup failed: {type(exc).__name__}: {exc}")
+        found = None
+    return {"found": bool(found), **(found or {})}
+
+
+@app.get("/api/reverse-geocode")
+def reverse_geocode(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
+    """A spot on the map -> a street address, for the "Use my current location" button."""
+    try:
+        found = geo.reverse_geocode(lat, lon)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[reverse-geocode] failed: {type(exc).__name__}: {exc}")
+        found = None
+    return {"found": bool(found), **(found or {})}
 
 
 @app.get("/api/admin/orders")

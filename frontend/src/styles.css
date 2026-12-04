@@ -665,3 +665,26 @@ html, body { max-width: 100%; }
 
 /* 3) hero caption: just the button, centred */
 .caption-row { justify-content: center; }
+
+/* =====================================================================
+   FASTER ADDRESS ENTRY (checkout) + SIGN-IN NOTES (Say hello form)
+   ===================================================================== */
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.link-btn:hover { color: var(--heading); }
+.btn.small { padding: 0.55rem 1.1rem; font-size: 0.92rem; margin-bottom: 0.8rem; }
+
+.saved-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1rem;
+  background: var(--bg); border: 1.5px solid var(--lavender); border-radius: 18px; padding: 0.9rem 1.1rem; margin-bottom: 1rem;
+}
+.saved-text { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
+.saved-text span { color: var(--muted); font-size: 0.92rem; line-height: 1.4; }
+.saved-actions { display: flex; align-items: center; gap: 1rem; }
+
+.field-note { color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 0.9rem; }
+.remember { display: flex; align-items: flex-start; gap: 0.6rem; margin-top: 1rem; font-size: 0.92rem; color: var(--muted); cursor: pointer; }
+.remember input { margin-top: 0.2rem; width: 18px; height: 18px; flex: none; accent-color: #9c86e0; }
+
+.sending-as { color: var(--muted); font-size: 0.92rem; line-height: 1.5; overflow-wrap: anywhere; }
+.sending-as strong { color: var(--heading); }
+.status.bad { color: #c0577e; }

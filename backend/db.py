@@ -186,23 +186,43 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _start_firebase():
+    """Connects to Firebase once. Used by the database and by Google sign-in."""
+    import firebase_admin
+    from firebase_admin import credentials
+
+    if firebase_admin._apps:
+        return
+    # On Vercel there is no key file: the whole JSON lives in FIREBASE_CREDENTIALS_JSON.
+    # Locally we fall back to the serviceAccountKey.json file.
+    raw_json = os.getenv("FIREBASE_CREDENTIALS_JSON", "").strip()
+    if raw_json:
+        cred = credentials.Certificate(json.loads(raw_json))
+    else:
+        cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIALS", "serviceAccountKey.json"))
+    firebase_admin.initialize_app(cred)
+
+
 def _firestore():
     global _client
     if _client is None:
-        import firebase_admin
-        from firebase_admin import credentials, firestore
+        from firebase_admin import firestore
 
-        # On Vercel there is no key file: the whole JSON lives in FIREBASE_CREDENTIALS_JSON.
-        # Locally we fall back to the serviceAccountKey.json file.
-        raw_json = os.getenv("FIREBASE_CREDENTIALS_JSON", "").strip()
-        if raw_json:
-            cred = credentials.Certificate(json.loads(raw_json))
-        else:
-            cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIALS", "serviceAccountKey.json"))
-        if not firebase_admin._apps:
-            firebase_admin.initialize_app(cred)
+        _start_firebase()
         _client = firestore.client()
     return _client
+
+
+def verify_google_token(id_token: str) -> dict:
+    """Checks the token Google gave a visitor who pressed "Continue with Google".
+    Returns their name and verified email, or raises if the token is fake or has expired."""
+    from firebase_admin import auth
+
+    _start_firebase()
+    claims = auth.verify_id_token(id_token)
+    if not claims.get("email") or not claims.get("email_verified"):
+        raise ValueError("That Google account has no verified email address.")
+    return {"email": claims["email"], "name": claims.get("name", "")}
 
 
 # ---------- local state ----------

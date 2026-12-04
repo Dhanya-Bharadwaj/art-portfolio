@@ -48,7 +48,7 @@ function DeckCard({ art, off, n, onOpen, onPick, onSwipe }) {
       aria-label={active ? `View ${art.title}` : `Show ${art.title}`}
       onKeyDown={(e) => e.key === "Enter" && (active ? onOpen() : onPick())}
     >
-      <div className="deck-img"><ArtImage art={art} /></div>
+      <div className="deck-img"><ArtImage art={art} sizes="(max-width: 700px) 64vw, 360px" priority={active} /></div>
     </motion.div>
   );
 }
