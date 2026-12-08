@@ -81,3 +81,16 @@ export function matchState(name) {
   const key = name.replace(/&/g, "and").replace(/\s+/g, " ").trim().toLowerCase();
   return STATES.find((s) => s.toLowerCase() === key) || STATE_ALIASES[key] || "";
 }
+
+// "2026-12-21" -> "Mon, 21 Dec 2026"
+export function formatDay(iso) {
+  if (!iso) return "";
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+// "2026-12-21T10:30:00+05:30" -> "21 Dec, 10:30 am"
+export function formatMoment(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+

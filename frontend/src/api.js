@@ -5,10 +5,10 @@ const BASE = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
 
 export const DEFAULT_SHOP = { currency: "INR", shipping_fee: 150, home_state: "Karnataka", shipping_fee_other: 350, free_shipping_over: 0, payment_mode: "demo", razorpay_key_id: "" };
 
-async function request(path, options) {
+async function request(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: { "Content-Type": "application/json", ...options.headers },
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -20,9 +20,15 @@ async function request(path, options) {
 
 export const getArtworks = () => request("/api/artworks");
 export const getShopConfig = () => request("/api/config").catch(() => DEFAULT_SHOP);
-export const createOrder = (payload) => request("/api/orders", { method: "POST", body: JSON.stringify(payload) });
+// token = the login token of a signed-in customer (optional). It links the order to their account.
+export const createOrder = (payload, token) =>
+  request("/api/orders", { method: "POST", body: JSON.stringify(payload), headers: token ? { Authorization: `Bearer ${token}` } : {} });
 export const verifyOrder = (payload) => request("/api/orders/verify", { method: "POST", body: JSON.stringify(payload) });
 export const sendMessage = (payload) => request("/api/contact", { method: "POST", body: JSON.stringify(payload) });
+
+// Following orders: with the order number + the email or phone used, or as a logged-in customer
+export const trackOrder = (payload) => request("/api/orders/track", { method: "POST", body: JSON.stringify(payload) });
+export const getMyOrders = (token) => request("/api/my/orders", { headers: { Authorization: `Bearer ${token}` } });
 
 // Address helpers for checkout (the server asks free public services, so these may come back "not found")
 export const lookupPincode = (pin) => request(`/api/pincode/${encodeURIComponent(pin)}`);

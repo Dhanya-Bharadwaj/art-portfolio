@@ -159,17 +159,19 @@
 #     return db.list_orders()
 
 
+import json
 import os
 import re
 import secrets
 import uuid
 from typing import Literal
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 import db
+import fulfilment
 import geo
 import notify
 import payments
@@ -217,6 +219,21 @@ class OrderIn(BaseModel):
     customer: Customer
 
 
+class TrackOrderIn(BaseModel):
+    order_id: str = Field(min_length=4, max_length=40)
+    contact: str = Field(min_length=3, max_length=120)  # the email address or phone number used when ordering
+
+
+class OrderUpdateIn(BaseModel):
+    fulfilment: Literal["processing", "packed", "shipped", "delivered", "cancelled"] | None = None
+    expected_delivery: str | None = Field(default=None, max_length=10)  # 2026-12-25
+    courier: str | None = Field(default=None, max_length=80)
+    tracking_number: str | None = Field(default=None, max_length=80)
+    tracking_url: str | None = Field(default=None, max_length=300)
+    note: str | None = Field(default=None, max_length=500)  # a message the customer will see
+    notify_customer: bool = False
+
+
 class VerifyIn(BaseModel):
     order_id: str
     razorpay_payment_id: str = ""
@@ -233,6 +250,43 @@ class ContactIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     id_token: str | None = Field(default=None, max_length=4000)  # from "Continue with Google": proves the email is real
     email: str | None = Field(default=None, max_length=120)      # only used while Google sign-in isn't switched on
+
+
+def _finish_payment(order: dict, payment_id: str):
+    """Marks an order paid, counts the sale and tells you. Returns the order, or None when the
+    piece had already sold out (then you get a refund-needed alert instead)."""
+    order, ok = db.mark_paid(order["order_id"], payment_id or "demo")
+    if not ok:
+        _safely(notify.order_needs_attention, order)
+        return None
+    fields = fulfilment.initial_fields(order)  # placed today, expected in DELIVERY_DAYS (15)
+    _safely(db.update_order, order["order_id"], fields)
+    order = {**order, **fields}
+    _safely(db.record_sales, order)
+    _safely(notify.order_paid, order)
+    _safely(notify.customer_order_confirmed, order)
+    return order
+
+
+def _user_from_header(authorization: str):
+    """The signed-in person behind an 'Authorization: Bearer <token>' header, or None."""
+    if not authorization.lower().startswith("bearer "):
+        return None
+    try:
+        return db.verify_user_token(authorization[7:].strip())
+    except Exception as exc:  # noqa: BLE001
+        print(f"[auth] token not accepted: {type(exc).__name__}: {exc}")
+        return None
+
+
+def _contact_matches(order: dict, contact: str) -> bool:
+    """Does what the visitor typed match the email or phone number used for this order?"""
+    c = contact.strip().lower()
+    customer = order.get("customer", {})
+    if "@" in c:
+        return c == (customer.get("email") or "").strip().lower()
+    typed, saved = re.sub(r"\D", "", c), re.sub(r"\D", "", customer.get("phone") or "")
+    return len(typed) >= 7 and typed[-10:] == saved[-10:]
 
 
 def _safely(fn, *args):
@@ -275,8 +329,9 @@ def get_artwork(art_id: str):
 
 
 @app.post("/api/orders")
-def create_order(body: OrderIn):
+def create_order(body: OrderIn, authorization: str = Header(default="")):
     """Prices and stock always come from the server, never from the browser."""
+    user = _user_from_header(authorization)  # None for guests, who can still order and track
     arts = {a["id"]: a for a in db.get_artworks(fresh=True)}
     lines, seen = [], set()
     for it in body.items:
@@ -306,6 +361,7 @@ def create_order(body: OrderIn):
         "order_id": order_id, "status": "created", "gateway_order_id": gw["id"],
         "items": lines, "subtotal": subtotal, "shipping": shipping, "total": total,
         "currency": payments.CURRENCY, "customer": body.customer.model_dump(),
+        "uid": user["uid"] if user else None, "email_lower": body.customer.email.strip().lower(),
     })
     return {
         "order_id": order_id, "gateway_order_id": gw["id"], "amount": total * 100,
@@ -322,13 +378,41 @@ def verify_order(body: VerifyIn):
         return {"ok": True, "order_id": order["order_id"]}
     if not payments.verify_signature(order["gateway_order_id"], body.razorpay_payment_id, body.razorpay_signature):
         raise HTTPException(400, "Payment could not be verified.")
-    order, ok = db.mark_paid(body.order_id, body.razorpay_payment_id or "demo")
-    if not ok:
-        _safely(notify.order_needs_attention, order)
+    order = _finish_payment(order, body.razorpay_payment_id)
+    if not order:
         raise HTTPException(409, "Sorry, this piece was just bought by someone else. Your payment will be refunded.")
-    _safely(db.record_sales, order)
-    _safely(notify.order_paid, order)
     return {"ok": True, "order_id": order["order_id"]}
+
+
+@app.post("/api/razorpay/webhook")
+async def razorpay_webhook(request: Request, x_razorpay_signature: str = Header(default="")):
+    """Razorpay calls this by itself when a payment completes, even if the customer closed the page
+    right after paying. Without it, such an order would stay "unpaid" here while you were paid."""
+    raw = await request.body()
+    if not payments.verify_webhook(raw, x_razorpay_signature):
+        raise HTTPException(400, "Bad signature")
+    try:
+        event = json.loads(raw)
+    except ValueError:
+        raise HTTPException(400, "Unreadable body")
+    if event.get("event") != "order.paid":
+        return {"ok": True, "ignored": "not an order.paid event"}
+
+    try:
+        gateway_order = event["payload"]["order"]["entity"]
+        payment = event["payload"]["payment"]["entity"]
+    except (KeyError, TypeError):
+        return {"ok": True, "ignored": "unexpected shape"}
+    order = db.get_order(gateway_order.get("receipt", ""))  # the receipt we gave Razorpay is our own order id
+    if not order or order.get("gateway_order_id") != gateway_order.get("id"):
+        return {"ok": True, "ignored": "not one of our orders"}
+    if order["status"] in ("paid", "needs_attention"):  # the browser already told us, or it was already flagged
+        return {"ok": True, "already": order["status"]}
+    if gateway_order.get("amount_paid") != order["total"] * 100:
+        print(f"[webhook] amount mismatch on {order['order_id']}: paid {gateway_order.get('amount_paid')}, expected {order['total'] * 100}")
+        return {"ok": True, "ignored": "amount mismatch"}
+    _finish_payment(order, payment.get("id", ""))
+    return {"ok": True}
 
 
 @app.post("/api/track")
@@ -371,6 +455,26 @@ def contact(body: ContactIn):
     return {"ok": True}
 
 
+@app.post("/api/orders/track")
+def track_order(body: TrackOrderIn):
+    """Anyone can follow an order with its number plus the email or phone used to place it. No account needed."""
+    order = db.get_order(body.order_id.strip().upper())
+    if not order or order.get("status") not in fulfilment.PAID_STATES or not _contact_matches(order, body.contact):
+        # the same answer for every failure, so nobody can use this to find out which order numbers exist
+        raise HTTPException(404, "We couldn't find an order with those details. Please check the order number, and the email or phone you used.")
+    return fulfilment.customer_view(order)
+
+
+@app.get("/api/my/orders")
+def my_orders(authorization: str = Header(default="")):
+    """Every paid order of the signed-in person, newest first, including finished ones."""
+    user = _user_from_header(authorization)
+    if not user:
+        raise HTTPException(401, "Please log in to see your orders.")
+    orders = [o for o in db.orders_for_user(user["uid"], user["email"], user["email_verified"]) if o.get("status") in fulfilment.PAID_STATES]
+    return {"orders": [fulfilment.customer_view(o) for o in orders], "email": user["email"], "email_verified": user["email_verified"]}
+
+
 @app.get("/api/pincode/{pin}")
 def pincode(pin: str):
     """PIN code -> city and state, so checkout can fill them in. Never an error for the shopper."""
@@ -397,7 +501,30 @@ def reverse_geocode(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-18
 def admin_orders(x_admin_token: str = Header(default="")):
     if not ADMIN_TOKEN or not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
         raise HTTPException(403, "Forbidden")
-    return db.list_orders()
+    return [fulfilment.admin_view(o) for o in db.list_orders()]
+
+
+@app.post("/api/admin/orders/{order_id}")
+def admin_update_order(order_id: str, body: OrderUpdateIn, x_admin_token: str = Header(default="")):
+    """You change an order's step, dates, courier or tracking. Tick 'notify_customer' to email them about it."""
+    if not ADMIN_TOKEN or not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
+        raise HTTPException(403, "Forbidden")
+    order = db.get_order(order_id)
+    if not order:
+        raise HTTPException(404, "No such order")
+    if order.get("status") != "paid":
+        raise HTTPException(409, "Only paid orders can be updated.")
+    try:
+        changes = fulfilment.apply_update(order, body.model_dump(exclude={"notify_customer"}))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    if changes:
+        db.update_order(order_id, changes)
+    updated = fulfilment.with_defaults({**order, **changes})
+    emailed = bool(body.notify_customer and changes)
+    if emailed:
+        _safely(notify.customer_update, updated, changes)
+    return {"ok": True, "order": updated, "emailed": emailed}
 
 
 @app.get("/api/admin/stats")

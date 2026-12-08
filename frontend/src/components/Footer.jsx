@@ -15,12 +15,22 @@ export default function Footer() {
             <a href="#best-sellers">Best sellers</a>
             <a href="#work">Collection</a>
             <a href="#how">How it works</a>
+            <a href="#orders">My orders</a>
+            <a href="#track">Track an order</a>
           </div>
           <div>
             <h4>Info</h4>
             <a href="#shop-info">Shipping and returns</a>
             <a href="#about">About</a>
             <a href="#contact">Contact</a>
+          </div>
+          <div>
+            <h4>Policies</h4>
+            <a href="/terms.html">Terms and conditions</a>
+            <a href="/privacy.html">Privacy policy</a>
+            <a href="/refund-policy.html">Cancellation and refunds</a>
+            <a href="/shipping-policy.html">Shipping policy</a>
+            <a href="/contact.html">Contact details</a>
           </div>
           <div>
             <h4>Follow</h4>

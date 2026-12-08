@@ -2,9 +2,11 @@ import { useState } from "react";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { artist } from "../config";
 import { useCart } from "../cart";
+import { useOrders } from "../orders";
 
 export default function Nav() {
   const { count, openCart } = useCart();
+  const { openOrders } = useOrders();
   const [menu, setMenu] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -35,6 +37,12 @@ export default function Nav() {
       </div>
 
       <div className="nav-actions">
+        <button className="cart-btn" onClick={() => openOrders()} aria-label="My orders and order tracking">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8.2" r="3.6" />
+            <path d="M4.8 20c.9-3.6 3.8-5.4 7.2-5.4s6.3 1.8 7.2 5.4" />
+          </svg>
+        </button>
         <button className="cart-btn" onClick={openCart} aria-label={`Open cart, ${count} items`}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3L5 8z" />

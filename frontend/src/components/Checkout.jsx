@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { createOrder, loadRazorpay, lookupPincode, reverseGeocode, verifyOrder } from "../api";
 import { artist } from "../config";
 import { useCart } from "../cart";
+import { useAccount } from "../account";
+import { useOrders } from "../orders";
 import { STATES, matchState, money } from "../format";
 
 const EMPTY = { name: "", email: "", phone: "", address: "", city: "", state: "", pincode: "" };
@@ -32,7 +34,9 @@ const clearSaved = () => { try { localStorage.removeItem(SAVED_KEY); } catch { /
 
 export default function Checkout() {
   const { lines, subtotal, shipping, shippingKnown, shipState, setShipState, total, freeShip, shop, clear, closeCheckout } = useCart();
-  const [form, setForm] = useState({ ...EMPTY, state: shipState });
+  const { user, token } = useAccount();
+  const { openOrders } = useOrders();
+  const [form, setForm] = useState({ ...EMPTY, state: shipState, name: user?.name || "", email: user?.email || "" });
   const [step, setStep] = useState("details"); // details | demo | done
   const [order, setOrder] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -146,7 +150,7 @@ export default function Checkout() {
     else clearSaved();
     setBusy(true);
     try {
-      const o = await createOrder({ items: lines.map((l) => ({ id: l.art.id, qty: l.qty })), customer: form });
+      const o = await createOrder({ items: lines.map((l) => ({ id: l.art.id, qty: l.qty })), customer: form }, await token()); // a logged-in customer's order is linked to their account
       setOrder(o);
       if (o.mode === "demo") {
         setStep("demo");
@@ -186,8 +190,12 @@ export default function Checkout() {
               <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2f2a4a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             </motion.div>
             <h2>Thank you!</h2>
-            <p>Your order <strong>{doneId}</strong> is confirmed. I'll be in touch at {form.email} about shipping.</p>
-            <button className="btn" onClick={closeCheckout}>Back to the gallery</button>
+            <p>Your order <strong>{doneId}</strong> is confirmed. I've emailed the details to {form.email}, and I'll write again when it ships.</p>
+            <p>Expected delivery is about 15 days from today. You can follow your order any time with its number.</p>
+            <div className="btn-row done-actions">
+              <button className="btn" onClick={() => { closeCheckout(); openOrders({ tab: "track", orderId: doneId, contact: form.email, auto: true }); }}>Track this order</button>
+              <button className="btn ghost" onClick={closeCheckout}>Back to the gallery</button>
+            </div>
           </div>
         ) : (
           <>
@@ -240,6 +248,11 @@ export default function Checkout() {
                         <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
                         Remember these details on this device for next time
                       </label>
+                      <p className="legal-note">
+                        By paying you agree to the <a href="/terms.html" target="_blank" rel="noreferrer">terms</a> and the{" "}
+                        <a href="/refund-policy.html" target="_blank" rel="noreferrer">cancellation and refund policy</a>.
+                        Payments are handled securely by Razorpay.
+                      </p>
                     </>
                   ) : (
                     <div className="demo-box">

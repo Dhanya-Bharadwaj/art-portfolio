@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { DEFAULT_SHOP, getArtworks, getShopConfig } from "./api";
 import { CartProvider, useCart } from "./cart";
+import { AccountProvider } from "./account";
+import { OrdersProvider, useOrders } from "./orders";
 import { ViewerProvider } from "./viewer";
 import Loader from "./components/Loader";
 import ScrollProgress from "./components/ScrollProgress";
@@ -19,13 +21,16 @@ import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 import CartDrawer from "./components/CartDrawer";
 import Checkout from "./components/Checkout";
+import OrdersPanel from "./components/OrdersPanel";
 
 function Overlays() {
   const { checkoutOpen } = useCart();
+  const { view } = useOrders();
   return (
     <>
       <CartDrawer />
       <AnimatePresence>{checkoutOpen && <Checkout key="checkout" />}</AnimatePresence>
+      <AnimatePresence>{view && <OrdersPanel key="orders" />}</AnimatePresence>
     </>
   );
 }
@@ -46,6 +51,8 @@ export default function App() {
   const hasItems = artworks && artworks.length > 0;
 
   return (
+    <AccountProvider>
+    <OrdersProvider>
     <CartProvider artworks={artworks || []} shop={shop}>
       <ViewerProvider artworks={artworks || []}>
         <Loader ready={!!artworks || loadError} />
@@ -83,5 +90,7 @@ export default function App() {
         <Overlays />
       </ViewerProvider>
     </CartProvider>
+    </OrdersProvider>
+    </AccountProvider>
   );
 }

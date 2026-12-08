@@ -27,6 +27,8 @@ from urllib.parse import quote
 
 import httpx
 
+import fulfilment
+
 TIMEOUT = 7  # seconds each channel gets, so a slow service can't hold the customer up
 EMAIL_OK = re.compile(r"^[^\s@<>\"',;]+@[^\s@<>\"',;]+\.[^\s@<>\"',;]+$")
 SHOP = "Dhanya Bharadwaj"
@@ -65,12 +67,14 @@ def _clean_password(raw: str) -> str:
 
 
 def _send_email(subject: str, text: str, html_body: str | None = None,
-                from_name: str = f"{SHOP}'s art shop", reply_to: tuple[str, str] | None = None) -> bool:
-    """reply_to is (name, email). Pressing Reply in your inbox writes to that person."""
+                from_name: str = f"{SHOP}'s art shop", reply_to: tuple[str, str] | None = None,
+                to: str | None = None) -> bool:
+    """reply_to is (name, email). Pressing Reply in your inbox writes to that person.
+    "to" is you by default; the emails to customers pass the customer's address here."""
     user = _env("SMTP_USER")
     password = _clean_password(_env("SMTP_PASSWORD"))
-    to = _env("NOTIFY_EMAIL") or user
-    if not (user and password and to):
+    to = to or _env("NOTIFY_EMAIL") or user
+    if not (user and password and to and EMAIL_OK.match(to)):
         return False
 
     msg = EmailMessage()
@@ -142,7 +146,7 @@ INK, TEXT, MUTED, LINE, LAVENDER, PALE = "#2f2a4a", "#4a4468", "#8a84a6", "#ebe4
 FONT = "font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;"  # no inner quotes: it sits inside style="..." and style='...'
 
 
-def _frame(label: str, headline: str, inner: str, preview: str) -> str:
+def _frame(label: str, headline: str, inner: str, preview: str, footer: str = "Sent automatically by your art shop website.") -> str:
     """The shared look: lavender top, white card, quiet footer. Everything in `inner` is already escaped."""
     e = html.escape
     return f"""<!doctype html>
@@ -156,7 +160,7 @@ def _frame(label: str, headline: str, inner: str, preview: str) -> str:
     </td></tr>
     <tr><td style="padding:26px 28px 8px;{FONT}color:{TEXT};font-size:15px;line-height:1.65;">{inner}</td></tr>
     <tr><td style="padding:14px 28px 26px;{FONT}color:{MUTED};font-size:12px;line-height:1.6;border-top:1px solid {LINE};">
-      Sent automatically by your art shop website.
+      {e(footer)}
     </td></tr>
   </table>
 </td></tr></table>
@@ -284,3 +288,120 @@ def contact_message(record: dict) -> dict:
     return _run_all({
         "email": lambda: _send_email(f"New message from {name}", text, page, from_name=name, reply_to=(name, email)),
     })
+
+
+# ---------- emails to the CUSTOMER ----------
+def _site() -> str:
+    return (_env("SITE_URL") or "https://dcolorheist.vercel.app").rstrip("/")
+
+
+CUSTOMER_FOOTER = "You are getting this email because you placed an order on my website. Questions? Just reply to this email."
+
+
+def _customer_email(order: dict, subject: str, text: str, page: str) -> dict:
+    c = order.get("customer", {})
+    return _run_all({"email": lambda: _send_email(subject, text, page, from_name=SHOP, to=c.get("email"))})
+
+
+def _track_link(order: dict) -> str:
+    return f"{_site()}/#track={quote(order['order_id'])}"
+
+
+def customer_order_confirmed(order: dict) -> dict:
+    """Sent right after payment: the order number, the expected date, and where to follow the order."""
+    e = html.escape
+    c = order.get("customer", {})
+    first = (c.get("name") or "there").split()[0]
+    link = _track_link(order)
+    expected = fulfilment.pretty(order.get("expected_delivery", ""))
+    try:
+        days = (fulfilment.date.fromisoformat(order["expected_delivery"]) - fulfilment.date.fromisoformat(order["placed_on"])).days
+    except (KeyError, ValueError):
+        days = fulfilment.DELIVERY_DAYS
+
+    text = (
+        f"Hi {first},\n\nThank you for your order! It is confirmed and I will start getting it ready.\n\n"
+        f"Order number: {order['order_id']}\n"
+        f"Expected delivery: by {expected} (about {days} days)\n"
+        f"Total paid: {_rupees(order.get('total'))}\n\n"
+        "Items:\n" + "\n".join(_order_lines(order)) + "\n\n"
+        f"Follow your order any time: {link}\n"
+        f"You will need this order number and the email or phone you used. Keep it safe.\n\n"
+        f"I will email you again when it ships.\n\n{SHOP}"
+    )
+    rows = "".join(
+        f"<tr><td style='padding:7px 0;border-bottom:1px solid {LINE};color:{INK};'>{e(str(i['title']))}"
+        f"<span style='color:{MUTED};'> &times; {int(i['qty'])}</span></td>"
+        f"<td align='right' style='padding:7px 0;border-bottom:1px solid {LINE};color:{INK};white-space:nowrap;'>{e(_rupees(i['price'] * i['qty']))}</td></tr>"
+        for i in order.get("items", [])
+    )
+    inner = (
+        f"<p style='margin:0 0 14px;'>Hi {e(first)}, thank you for your order! It is confirmed and I will start getting it ready.</p>"
+        f"<div style='background:{PALE};border-left:4px solid {LAVENDER};border-radius:6px 14px 14px 6px;padding:14px 18px;color:{INK};'>"
+        f"<div style='font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:{MUTED};'>Your order number</div>"
+        f"<div style='font-size:22px;font-weight:700;'>{e(order['order_id'])}</div>"
+        f"<div style='margin-top:8px;'>Expected delivery: <b>by {e(expected)}</b> <span style='color:{MUTED};'>(about {days} days)</span></div></div>"
+        f"<table role='presentation' width='100%' cellspacing='0' cellpadding='0' style='margin-top:18px;'>{rows}"
+        f"<tr><td style='padding:8px 0 2px;color:{MUTED};'>Shipping</td><td align='right' style='padding:8px 0 2px;color:{MUTED};'>{e(_rupees(order.get('shipping')))}</td></tr>"
+        f"<tr><td style='padding:6px 0;font-size:17px;font-weight:700;color:{INK};'>Total paid</td>"
+        f"<td align='right' style='padding:6px 0;font-size:17px;font-weight:700;color:{INK};'>{e(_rupees(order.get('total')))}</td></tr></table>"
+        f"{_button('Follow your order', link)}"
+        f"<div style='color:{MUTED};font-size:13px;margin-bottom:10px;'>To open it you will need your order number and the email address or phone number you used. "
+        f"I will email you again as soon as it ships.</div>"
+    )
+    page = _frame("Order confirmed", "Thank you for your order", inner, f"Order {order['order_id']} is confirmed", CUSTOMER_FOOTER)
+    return _customer_email(order, f"Your order {order['order_id']} is confirmed", text, page)
+
+
+def customer_update(order: dict, changes: dict) -> dict:
+    """Sent when you change an order and tick "email the customer"."""
+    e = html.escape
+    c = order.get("customer", {})
+    first = (c.get("name") or "there").split()[0]
+    status = changes.get("fulfilment")
+    expected = fulfilment.pretty(order.get("expected_delivery", ""))
+    if status == "shipped":
+        headline, lead = "Your order is on its way", "Good news, your order has been shipped."
+    elif status == "delivered":
+        headline, lead = "Your order has been delivered", "Your order is marked as delivered. I hope you love it!"
+    elif status == "packed":
+        headline, lead = "Your order is packed", "Your order is packed and ready to go."
+    elif status == "cancelled":
+        headline, lead = "Your order has been cancelled", "Your order has been cancelled. Any amount you paid will be refunded to your original payment method. See the refund policy on my website for timing."
+    elif "expected_delivery" in changes:
+        headline, lead = "New delivery date", "The expected delivery date of your order has changed."
+    else:
+        headline, lead = "An update on your order", "Here is an update on your order."
+
+    note = (changes.get("note") or "").strip()
+    show_date = status not in ("delivered", "cancelled")
+    courier, number, url = order.get("courier", ""), order.get("tracking_number", ""), order.get("tracking_url", "")
+    link = _track_link(order)
+
+    text_lines = [f"Hi {first},", "", lead, "", f"Order number: {order['order_id']}"]
+    if show_date:
+        text_lines.append(f"Expected delivery: by {expected}")
+    if courier:
+        text_lines.append(f"Courier: {courier}")
+    if number:
+        text_lines.append(f"Tracking number: {number}")
+    if url:
+        text_lines.append(f"Track your parcel: {url}")
+    if note:
+        text_lines += ["", f"A note from me: {note}"]
+    text_lines += ["", f"Follow your order: {link}", "", SHOP]
+    text = "\n".join(text_lines)
+
+    facts = [f"<div>Order number: <b>{e(order['order_id'])}</b></div>"]
+    if show_date:
+        facts.append(f"<div style='margin-top:6px;'>Expected delivery: <b>by {e(expected)}</b></div>")
+    if courier:
+        facts.append(f"<div style='margin-top:6px;'>Courier: <b>{e(courier)}</b></div>")
+    if number:
+        facts.append(f"<div style='margin-top:6px;'>Tracking number: <b>{e(number)}</b></div>")
+    box = f"<div style='background:{PALE};border-left:4px solid {LAVENDER};border-radius:6px 14px 14px 6px;padding:14px 18px;color:{INK};'>{''.join(facts)}</div>"
+    note_html = _section("A note from me", f"<div style='white-space:pre-wrap;'>{e(note)}</div>") if note else ""
+    buttons = (_button("Track your parcel", url) if url else "") + _button("View your order", link)
+    inner = f"<p style='margin:0 0 14px;'>Hi {e(first)}, {e(lead[0].lower() + lead[1:])}</p>{box}{note_html}{buttons}"
+    page = _frame("Order update", headline, inner, f"{headline}: order {order['order_id']}", CUSTOMER_FOOTER)
+    return _customer_email(order, f"{headline}: order {order['order_id']}", text, page)

@@ -51,3 +51,50 @@ export async function signOutGoogle() {
   const g = await load();
   await g.signOut(g.auth);
 }
+
+// ---------------------------------------------------------------------------------------
+// Accounts: log in, sign up, "My orders". Same Firebase set-up as above (Google + Email/Password).
+// ---------------------------------------------------------------------------------------
+export const accountsReady = googleSignInReady;
+
+const person = (u) => (u ? { uid: u.uid, name: u.displayName || "", email: u.email || "", emailVerified: !!u.emailVerified } : null);
+
+// Calls back when someone logs in or out (and once at the start). Returns a function that stops listening.
+export async function watchAccount(callback) {
+  const g = await load();
+  return g.onAuthStateChanged(g.auth, (u) => callback(person(u)));
+}
+
+export async function signUpWithEmail(name, email, password) {
+  const g = await load();
+  const { user } = await g.createUserWithEmailAndPassword(g.auth, email, password);
+  if (name) await g.updateProfile(user, { displayName: name });
+  await g.sendEmailVerification(user).catch(() => {}); // Google emails a link to confirm the address
+  return person(user);
+}
+
+export async function logInWithEmail(email, password) {
+  const g = await load();
+  const { user } = await g.signInWithEmailAndPassword(g.auth, email, password);
+  return person(user);
+}
+
+export async function sendPasswordReset(email) {
+  const g = await load();
+  await g.sendPasswordResetEmail(g.auth, email);
+}
+
+export async function resendVerification() {
+  const g = await load();
+  if (g.auth.currentUser) await g.sendEmailVerification(g.auth.currentUser);
+}
+
+// After someone clicks the link in the verification email, this picks that up.
+export async function refreshAccount() {
+  const g = await load();
+  if (!g.auth.currentUser) return null;
+  await g.auth.currentUser.reload();
+  await g.auth.currentUser.getIdToken(true);
+  return person(g.auth.currentUser);
+}
+

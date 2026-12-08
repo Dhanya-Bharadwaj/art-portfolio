@@ -1,0 +1,27 @@
+/* Styles for the policy pages (terms, privacy, refunds, shipping, contact). Same colours as the shop. */
+:root { --bg: #fbf8ff; --text: #4a4468; --heading: #2f2a4a; --muted: #8a84a6; --line: #ebe4f7; --lavender: #cdbef5; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { overflow-x: hidden; overflow-x: clip; }
+body { background: var(--bg); color: var(--text); font-family: "Nunito", system-ui, sans-serif; font-size: 1.05rem; line-height: 1.75; overflow-wrap: anywhere; }
+a { color: var(--heading); }
+
+.p-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.5rem; max-width: 780px; margin: 0 auto; padding: 1.2rem 1.2rem 0; }
+.p-brand { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 1.15rem; text-decoration: none; }
+.p-back { font-weight: 700; font-size: 0.95rem; color: var(--muted); }
+
+.p-main { max-width: 780px; margin: 0 auto; padding: 1.6rem 1.2rem 3rem; }
+.p-main h1 { font-family: "Fraunces", Georgia, serif; color: var(--heading); font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; font-weight: 600; }
+.p-main h2 { font-family: "Fraunces", Georgia, serif; color: var(--heading); font-size: 1.35rem; margin: 2.2rem 0 0.5rem; font-weight: 600; }
+.p-main p, .p-main ul { margin-top: 0.8rem; }
+.p-main ul { padding-left: 1.3rem; }
+.p-main li { margin-top: 0.35rem; }
+.p-date { color: var(--muted); font-size: 0.92rem; margin-top: 0.6rem; }
+.p-box { background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 1.1rem 1.3rem; margin-top: 1.2rem; }
+.p-box p { margin-top: 0.3rem; }
+.p-box p:first-child { margin-top: 0; }
+
+.p-foot { border-top: 1px solid var(--line); background: #f3edfc; padding: 1.6rem 1.2rem 2.2rem; }
+.p-foot-inner { max-width: 780px; margin: 0 auto; display: grid; gap: 1.1rem; }
+.p-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem; font-size: 0.95rem; }
+.p-contact { font-size: 0.95rem; color: var(--muted); }
+.p-contact p { margin: 0; }

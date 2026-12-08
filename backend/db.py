@@ -213,6 +213,21 @@ def _firestore():
     return _client
 
 
+def verify_user_token(id_token: str) -> dict:
+    """Checks the token of a signed-in visitor (Google, or email and password).
+    Raises if the token is fake or has expired."""
+    from firebase_admin import auth
+
+    _start_firebase()
+    claims = auth.verify_id_token(id_token)
+    return {
+        "uid": claims["uid"],
+        "email": claims.get("email", ""),
+        "email_verified": bool(claims.get("email_verified")),
+        "name": claims.get("name", ""),
+    }
+
+
 def verify_google_token(id_token: str) -> dict:
     """Checks the token Google gave a visitor who pressed "Continue with Google".
     Returns their name and verified email, or raises if the token is fake or has expired."""
@@ -378,6 +393,48 @@ def list_orders() -> list[dict]:
         docs = _firestore().collection("orders").order_by("created_at", direction="DESCENDING").stream()
         return [d.to_dict() for d in docs]
     return sorted(_load_state()["orders"].values(), key=lambda o: o["created_at"], reverse=True)
+
+
+def update_order(order_id: str, fields: dict) -> dict | None:
+    """Saves extra details on an order (delivery steps, courier, dates...) and returns the order."""
+    if USE_FIRESTORE:
+        ref = _firestore().collection("orders").document(order_id)
+        snap = ref.get()
+        if not snap.exists:
+            return None
+        ref.update(fields)
+        return {**snap.to_dict(), **fields}
+    state = _load_state()
+    order = state["orders"].get(order_id)
+    if not order:
+        return None
+    order.update(fields)
+    _save_state(state)
+    return order
+
+
+def orders_for_user(uid: str, email: str, email_verified: bool) -> list[dict]:
+    """The orders that belong to a signed-in person: ones placed while signed in, plus (only when their
+    email is verified) ones placed earlier as a guest with the same email address."""
+    email_l = (email or "").strip().lower()
+    match_email = bool(email_verified and email_l)
+    found: dict[str, dict] = {}
+    if USE_FIRESTORE:
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        col = _firestore().collection("orders")
+        queries = [("uid", uid)]
+        if match_email:
+            queries += [("email_lower", email_l), ("customer.email", email)]  # the 2nd one finds older orders
+        for field, value in queries:
+            for d in col.where(filter=FieldFilter(field, "==", value)).stream():
+                found[d.id] = d.to_dict()
+    else:
+        for o in _load_state()["orders"].values():
+            theirs = (o.get("email_lower") or o["customer"]["email"]).strip().lower()
+            if o.get("uid") == uid or (match_email and theirs == email_l):
+                found[o["order_id"]] = o
+    return sorted(found.values(), key=lambda o: o["created_at"], reverse=True)
 
 
 def mark_paid(order_id: str, payment_id: str) -> tuple[dict, bool]:
