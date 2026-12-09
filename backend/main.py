@@ -173,7 +173,10 @@ from pydantic import BaseModel, Field
 import db
 import fulfilment
 import geo
+<<<<<<< HEAD
 import lookup
+=======
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 import notify
 import payments
 
@@ -222,6 +225,7 @@ class OrderIn(BaseModel):
 
 class TrackOrderIn(BaseModel):
     order_id: str = Field(min_length=4, max_length=40)
+<<<<<<< HEAD
     contact: str | None = Field(default=None, max_length=120)  # the email or phone used when ordering...
     key: str | None = Field(default=None, max_length=64)       # ...or the secret in the link from the confirmation email
 
@@ -239,6 +243,9 @@ class ClaimIn(BaseModel):
     order_id: str = Field(min_length=4, max_length=40)
     contact: str | None = Field(default=None, max_length=120)
     key: str | None = Field(default=None, max_length=64)
+=======
+    contact: str = Field(min_length=3, max_length=120)  # the email address or phone number used when ordering
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 
 
 class OrderUpdateIn(BaseModel):
@@ -280,7 +287,12 @@ def _finish_payment(order: dict, payment_id: str):
     _safely(db.update_order, order["order_id"], fields)
     order = {**order, **fields}
     _safely(db.record_sales, order)
+<<<<<<< HEAD
     _safely(notify.order_placed, order)  # you and the customer, at the same moment
+=======
+    _safely(notify.order_paid, order)
+    _safely(notify.customer_order_confirmed, order)
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
     return order
 
 
@@ -303,6 +315,7 @@ def _contact_matches(order: dict, contact: str) -> bool:
         return c == (customer.get("email") or "").strip().lower()
     typed, saved = re.sub(r"\D", "", c), re.sub(r"\D", "", customer.get("phone") or "")
     return len(typed) >= 7 and typed[-10:] == saved[-10:]
+<<<<<<< HEAD
 
 
 def _may_view(order: dict, contact: str | None, key: str | None) -> bool:
@@ -314,6 +327,8 @@ def _may_view(order: dict, contact: str | None, key: str | None) -> bool:
     if key and real and secrets.compare_digest(key, real):
         return True
     return bool(contact and _contact_matches(order, contact))
+=======
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 
 
 def _safely(fn, *args):
@@ -389,7 +404,10 @@ def create_order(body: OrderIn, authorization: str = Header(default="")):
         "items": lines, "subtotal": subtotal, "shipping": shipping, "total": total,
         "currency": payments.CURRENCY, "customer": body.customer.model_dump(),
         "uid": user["uid"] if user else None, "email_lower": body.customer.email.strip().lower(),
+<<<<<<< HEAD
         "phone_digits": re.sub(r"\D", "", body.customer.phone)[-10:],
+=======
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
     })
     return {
         "order_id": order_id, "gateway_order_id": gw["id"], "amount": total * 100,
@@ -487,12 +505,17 @@ def contact(body: ContactIn):
 def track_order(body: TrackOrderIn):
     """Anyone can follow an order with its number plus the email or phone used to place it. No account needed."""
     order = db.get_order(body.order_id.strip().upper())
+<<<<<<< HEAD
     if not _may_view(order, body.contact, body.key):
+=======
+    if not order or order.get("status") not in fulfilment.PAID_STATES or not _contact_matches(order, body.contact):
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
         # the same answer for every failure, so nobody can use this to find out which order numbers exist
         raise HTTPException(404, "We couldn't find an order with those details. Please check the order number, and the email or phone you used.")
     return fulfilment.customer_view(order)
 
 
+<<<<<<< HEAD
 @app.post("/api/orders/lookup/start")
 def lookup_start(body: LookupStartIn):
     """Step 1 of "find my orders" without the order number: a code is emailed to the address on the order."""
@@ -529,6 +552,8 @@ def claim_order(body: ClaimIn, authorization: str = Header(default="")):
     return {"ok": True}
 
 
+=======
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 @app.get("/api/my/orders")
 def my_orders(authorization: str = Header(default="")):
     """Every paid order of the signed-in person, newest first, including finished ones."""
@@ -568,6 +593,7 @@ def admin_orders(x_admin_token: str = Header(default="")):
     return [fulfilment.admin_view(o) for o in db.list_orders()]
 
 
+<<<<<<< HEAD
 @app.post("/api/admin/orders/{order_id}/resend")
 def admin_resend_confirmation(order_id: str, x_admin_token: str = Header(default="")):
     """Sends the customer their confirmation email again (it went to spam, or they lost it)."""
@@ -582,6 +608,8 @@ def admin_resend_confirmation(order_id: str, x_admin_token: str = Header(default
     return {"ok": sent, "sent_to": order["customer"]["email"]}
 
 
+=======
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 @app.post("/api/admin/orders/{order_id}")
 def admin_update_order(order_id: str, body: OrderUpdateIn, x_admin_token: str = Header(default="")):
     """You change an order's step, dates, courier or tracking. Tick 'notify_customer' to email them about it."""

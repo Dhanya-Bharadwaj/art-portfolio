@@ -438,6 +438,7 @@ def orders_for_user(uid: str, email: str, email_verified: bool) -> list[dict]:
     return sorted(found.values(), key=lambda o: o["created_at"], reverse=True)
 
 
+<<<<<<< HEAD
 def _newest_first(found: dict) -> list[dict]:
     return sorted(found.values(), key=lambda o: o["created_at"], reverse=True)
 
@@ -501,6 +502,8 @@ def kv_set(collection: str, doc_id: str, data: dict) -> None:
     _save_state(state)
 
 
+=======
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 def mark_paid(order_id: str, payment_id: str) -> tuple[dict, bool]:
     """Marks an order paid and reduces stock. Returns (order, ok).
     ok=False means the item sold out before this payment was confirmed (refund needed)."""

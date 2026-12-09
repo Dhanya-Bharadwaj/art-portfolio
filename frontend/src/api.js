@@ -28,12 +28,15 @@ export const sendMessage = (payload) => request("/api/contact", { method: "POST"
 
 // Following orders: with the order number + the email or phone used, or as a logged-in customer
 export const trackOrder = (payload) => request("/api/orders/track", { method: "POST", body: JSON.stringify(payload) });
+<<<<<<< HEAD
 // Finding orders without the order number: a 6-digit code is emailed to the address on the order, then entered here
 export const startLookup = (contact) => request("/api/orders/lookup/start", { method: "POST", body: JSON.stringify({ contact }) });
 export const verifyLookup = (contact, code) => request("/api/orders/lookup/verify", { method: "POST", body: JSON.stringify({ contact, code }) });
 // A logged-in customer adds a guest order to their account
 export const claimOrder = (token, payload) =>
   request("/api/my/claim", { method: "POST", body: JSON.stringify(payload), headers: { Authorization: `Bearer ${token}` } });
+=======
+>>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 export const getMyOrders = (token) => request("/api/my/orders", { headers: { Authorization: `Bearer ${token}` } });
 
 // Address helpers for checkout (the server asks free public services, so these may come back "not found")
