@@ -665,3 +665,120 @@ html, body { max-width: 100%; }
 
 /* 3) hero caption: just the button, centred */
 .caption-row { justify-content: center; }
+
+/* =====================================================================
+   FASTER ADDRESS ENTRY (checkout) + SIGN-IN NOTES (Say hello form)
+   ===================================================================== */
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.link-btn:hover { color: var(--heading); }
+.btn.small { padding: 0.55rem 1.1rem; font-size: 0.92rem; margin-bottom: 0.8rem; }
+
+.saved-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1rem;
+  background: var(--bg); border: 1.5px solid var(--lavender); border-radius: 18px; padding: 0.9rem 1.1rem; margin-bottom: 1rem;
+}
+.saved-text { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
+.saved-text span { color: var(--muted); font-size: 0.92rem; line-height: 1.4; }
+.saved-actions { display: flex; align-items: center; gap: 1rem; }
+
+.field-note { color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 0.9rem; }
+.remember { display: flex; align-items: flex-start; gap: 0.6rem; margin-top: 1rem; font-size: 0.92rem; color: var(--muted); cursor: pointer; }
+.remember input { margin-top: 0.2rem; width: 18px; height: 18px; flex: none; accent-color: #9c86e0; }
+
+.sending-as { color: var(--muted); font-size: 0.92rem; line-height: 1.5; overflow-wrap: anywhere; }
+.sending-as strong { color: var(--heading); }
+.status.bad { color: #c0577e; }
+
+/* checkout: agreement note */
+.legal-note { color: var(--muted); font-size: 0.88rem; line-height: 1.55; margin-top: 0.9rem; }
+.legal-note a { color: var(--heading); }
+
+/* =====================================================================
+   YOUR ORDERS: log in, my orders, track an order
+   ===================================================================== */
+.ord { position: fixed; inset: 0; z-index: 75; background: rgba(251, 248, 255, 0.9); backdrop-filter: blur(10px); display: grid; place-items: center; padding: 1rem; overflow-y: auto; }
+.ord-card { width: min(720px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 30px; box-shadow: 0 40px 80px -40px #8f7bd6; }
+.ord-head { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 1.4rem; border-bottom: 1px solid var(--line); }
+.ord-head h2 { font-size: 1.6rem; }
+.ord-tabs { display: flex; gap: 0.4rem; padding: 0.9rem 1.4rem 0; }
+.ord-tabs button { font: inherit; font-weight: 700; padding: 0.55rem 1.1rem; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); cursor: pointer; }
+.ord-tabs button.on { background: var(--lavender); border-color: var(--lavender); color: var(--heading); }
+.ord-body { padding: 1.2rem 1.4rem 1.6rem; }
+.ord-who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1rem; color: var(--muted); font-size: 0.95rem; overflow-wrap: anywhere; }
+.ord-who strong { color: var(--heading); }
+.ord-empty { color: var(--muted); line-height: 1.6; }
+.ord-verify { background: var(--band-peach); border: 1.5px solid var(--peach); border-radius: 18px; padding: 0.9rem 1.1rem; margin-bottom: 1rem; font-size: 0.95rem; }
+.ord-verify p { margin: 0; }
+.ord-verify-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.7rem; }
+.ord-verify .btn.small { margin-bottom: 0; }
+
+.auth-box { display: grid; gap: 0.2rem; }
+.auth-box h3 { font-size: 1.3rem; }
+.auth-lead { color: var(--muted); font-size: 0.95rem; line-height: 1.55; margin: 0.2rem 0 1rem; }
+.auth-or { display: flex; align-items: center; gap: 0.8rem; color: var(--muted); font-size: 0.85rem; margin: 1rem 0; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-submit { margin-top: 1rem; }
+.auth-info { color: var(--muted); font-size: 0.92rem; line-height: 1.5; min-height: 1.6em; margin-top: 0.8rem; }
+.auth-box .form-error { margin-top: 0.8rem; }
+.auth-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin-top: 0.4rem; }
+
+.order-card { border: 1.5px solid var(--line); border-radius: 22px; padding: 1.1rem 1.2rem; margin-top: 1rem; background: #fff; }
+.order-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; }
+.order-top h3 { font-size: 1.15rem; overflow-wrap: anywhere; }
+.order-top p { color: var(--muted); font-size: 0.9rem; margin: 0.1rem 0 0; }
+.order-chip { flex: none; padding: 0.2rem 0.8rem; border-radius: 99px; font-size: 0.82rem; font-weight: 800; color: var(--heading); background: var(--band-lav); }
+.chip-processing { background: var(--lavender); }
+.chip-packed { background: var(--butter); }
+.chip-shipped { background: var(--sky); }
+.chip-delivered { background: var(--mint); }
+.chip-cancelled, .chip-hold { background: var(--pink); }
+.order-headline { margin: 0.9rem 0 0.2rem; font-weight: 800; color: var(--heading); font-size: 1.05rem; }
+.order-headline.warn { color: #c0577e; }
+
+.order-steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 1rem 0 0.4rem; padding: 0; }
+.order-steps li { position: relative; display: grid; justify-items: center; gap: 0.35rem; text-align: center; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+.order-steps li::before { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 3px; background: var(--line); }
+.order-steps li:first-child::before { display: none; }
+.step-dot { position: relative; z-index: 1; width: 21px; height: 21px; border-radius: 50%; background: #fff; border: 3px solid var(--line); }
+.order-steps li.done, .order-steps li.current { color: var(--heading); }
+.order-steps li.done::before, .order-steps li.current::before { background: var(--mint); }
+.order-steps li.done .step-dot { background: var(--mint); border-color: var(--mint); }
+.order-steps li.current .step-dot { background: var(--lavender); border-color: var(--lavender); box-shadow: 0 0 0 5px rgba(205, 190, 245, 0.35); }
+
+.order-track { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-top: 0.9rem; background: var(--band-lav); border-radius: 16px; padding: 0.7rem 1rem; }
+.order-track p { margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+.order-track .btn.small { margin-bottom: 0; }
+.order-note { margin: 0.9rem 0 0; background: var(--band-peach); border-radius: 16px; padding: 0.7rem 1rem; font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.order-items { list-style: none; display: grid; gap: 0.4rem; margin: 1rem 0 0; padding: 0; }
+.order-items li { display: flex; justify-content: space-between; gap: 1rem; }
+.order-items li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.order-items small { color: var(--muted); }
+.order-items .muted { color: var(--muted); font-size: 0.92rem; }
+.order-items .total { border-top: 1px solid var(--line); padding-top: 0.5rem; font-weight: 800; color: var(--heading); }
+.order-history { margin-top: 0.9rem; font-size: 0.92rem; }
+.order-history summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+.order-history ol { list-style: none; display: grid; gap: 0.5rem; margin: 0.6rem 0 0; padding: 0 0 0 0.9rem; border-left: 3px solid var(--line); }
+.order-history span { color: var(--muted); }
+.order-history p { margin: 0.1rem 0 0; color: var(--text); overflow-wrap: anywhere; }
+
+.done-actions { justify-content: center; }
+
+@media (max-width: 700px) {
+  .ord { padding: 0; place-items: stretch; }
+  .ord-card { max-height: none; min-height: 100dvh; border-radius: 0; border: 0; }
+  .ord-head { padding: 1rem 1.2rem; }
+  .ord-tabs { padding: 0.8rem 1.2rem 0; }
+  .ord-body { padding: 1rem 1.2rem 2rem; }
+  .order-steps li { font-size: 0.76rem; }
+}
+
+/* find an order: emailed code, tips, and the order number on the thank-you screen */
+.optional { color: var(--muted); font-weight: 400; }
+.ord-tip { color: var(--muted); font-size: 0.9rem; line-height: 1.55; margin: 0.9rem 0 0; }
+.code-input { font-size: 1.6rem; letter-spacing: 0.4em; text-align: center; font-weight: 800; }
+.add-to-account { display: block; margin: 0.6rem 0 0 0.3rem; }
+.order-id-box { display: grid; gap: 0.2rem; justify-items: center; background: var(--band-lav); border: 1.5px solid var(--lavender); border-radius: 20px; padding: 1rem 1.4rem; margin: 1rem auto 0.4rem; max-width: 100%; }
+.order-id-box small { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.order-id-box strong { color: var(--heading); font-size: clamp(1.3rem, 6vw, 1.8rem); letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.order-id-note { color: var(--heading); font-weight: 700; font-size: 0.95rem; line-height: 1.5; }
+

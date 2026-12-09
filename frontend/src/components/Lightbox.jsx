@@ -4,7 +4,7 @@ import Slideshow from "./Slideshow";
 import AddButton from "./AddButton";
 import EnquireButton from "./EnquireButton";
 import { useCart } from "../cart";
-import { hasPrice, metaLine, priceLabel, stockNote } from "../format";
+import { hasPrice, metaLine, optimizedSrc, priceLabel, stockNote } from "../format";
 
 const slide = {
   enter: (d) => ({ x: d * 80, opacity: 0 }),
@@ -52,13 +52,13 @@ export default function Lightbox({ art, dir, position, onClose, onPrev, onNext }
           <motion.div key={art.id} className="lb-slide" style={{ "--accent": art.accent }} custom={dir} variants={slide} initial="enter" animate="center" exit="exit" transition={{ duration: 0.28 }}>
             <div className="lb-media">
               <div className="frame lb-frame" style={{ aspectRatio: art.ratio, "--r": art.ratio }}>
-                <Slideshow art={art} effect="slide" fit="contain" index={i} onChange={setIdx} arrows swipe badge dots={false} />
+                <Slideshow art={art} effect="slide" fit="contain" index={i} onChange={setIdx} arrows swipe badge dots={false} sizes="(max-width: 700px) 100vw, 60vw" priority />
               </div>
               {n > 1 && (
                 <div className="thumbs" aria-label="All photos">
                   {images.map((src, k) => (
                     <button key={src} className={k === i ? "thumb-btn on" : "thumb-btn"} onClick={() => setIdx(k)} aria-label={`Photo ${k + 1} of ${n}`}>
-                      <img src={src} alt="" loading="lazy" draggable="false" />
+                      <img src={optimizedSrc(src, 480)} alt="" loading="lazy" decoding="async" draggable="false" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = src; }} />
                     </button>
                   ))}
                 </div>

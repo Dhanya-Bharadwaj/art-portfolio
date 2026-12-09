@@ -54,3 +54,43 @@ export function shippingFor(shop, state, subtotal) {
   const home = (shop.home_state ?? "Karnataka").trim().toLowerCase();
   return state.trim().toLowerCase() === home ? shop.shipping_fee : (shop.shipping_fee_other ?? 350);
 }
+
+// Small, fast copies of the photos are made by tools/optimize_images.py:
+//   /art_images/miniatures/food/dosa.jpg  ->  /art_opt/miniatures/food/dosa-960.webp   (and -480, -1600)
+const WIDTHS = [480, 960, 1600]; // keep in step with WIDTHS in tools/optimize_images.py
+export function optimizedSrc(src, width = 960) {
+  if (!src || !src.startsWith("/art_images/")) return src;
+  return src.replace(/^\/art_images\//, "/art_opt/").replace(/\.[^./]+$/, `-${width}.webp`);
+}
+export function optimizedSrcSet(src) {
+  if (!src || !src.startsWith("/art_images/")) return undefined;
+  return WIDTHS.map((w) => `${optimizedSrc(src, w)} ${w}w`).join(", ");
+}
+
+// Turns the state name that India Post or OpenStreetMap gives us into one from our own list ("" if there is no match).
+const STATE_ALIASES = {
+  orissa: "Odisha",
+  pondicherry: "Puducherry",
+  uttaranchal: "Uttarakhand",
+  "nct of delhi": "Delhi",
+  "dadra and nagar haveli": "Dadra and Nagar Haveli and Daman and Diu",
+  "daman and diu": "Dadra and Nagar Haveli and Daman and Diu",
+};
+export function matchState(name) {
+  if (!name) return "";
+  const key = name.replace(/&/g, "and").replace(/\s+/g, " ").trim().toLowerCase();
+  return STATES.find((s) => s.toLowerCase() === key) || STATE_ALIASES[key] || "";
+}
+
+// "2026-12-21" -> "Mon, 21 Dec 2026"
+export function formatDay(iso) {
+  if (!iso) return "";
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+// "2026-12-21T10:30:00+05:30" -> "21 Dec, 10:30 am"
+export function formatMoment(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+

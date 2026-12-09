@@ -6,18 +6,22 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Shop dashboard</title>
   <style>
-    :root { --bg: #fbf8ff; --text: #4a4468; --heading: #2f2a4a; --muted: #8a84a6; --line: #ebe4f7; --lavender: #cdbef5; --mint: #bfe8da; --pink: #f8c8dc; }
+    :root { --bg: #fbf8ff; --text: #4a4468; --heading: #2f2a4a; --muted: #8a84a6; --line: #ebe4f7; --lavender: #cdbef5; --mint: #bfe8da; --pink: #f8c8dc; --sky: #bfddf7; --butter: #ffe6a8; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; padding: 1.2rem; max-width: 1100px; margin: 0 auto; overflow-x: clip; }
+    body { background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; padding: 1.2rem; max-width: 1100px; margin: 0 auto; overflow-x: clip; overflow-wrap: anywhere; }
     h1 { color: var(--heading); font-size: 1.7rem; margin-bottom: 0.2rem; }
     h2 { color: var(--heading); font-size: 1.2rem; margin: 2rem 0 0.6rem; }
     .sub { color: var(--muted); margin-bottom: 1.2rem; }
     .login { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 1rem; }
     .login label { display: grid; gap: 0.2rem; font-size: 0.85rem; font-weight: 700; flex: 1 1 240px; min-width: 0; }
-    .login input { font: inherit; padding: 0.6rem 0.8rem; border: 1.5px solid var(--line); border-radius: 12px; width: 100%; }
-    .btn { font: inherit; font-weight: 700; padding: 0.65rem 1.4rem; border: 0; border-radius: 999px; background: var(--lavender); color: var(--heading); cursor: pointer; }
+    input, select, textarea { font: inherit; padding: 0.55rem 0.8rem; border: 1.5px solid var(--line); border-radius: 12px; width: 100%; background: #fff; color: var(--text); }
+    textarea { resize: vertical; }
+    .btn { font: inherit; font-weight: 700; padding: 0.6rem 1.3rem; border: 0; border-radius: 999px; background: var(--lavender); color: var(--heading); cursor: pointer; }
+    .btn.small { padding: 0.3rem 0.8rem; font-size: 0.85rem; background: var(--line); }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
     .msg { margin-top: 0.8rem; min-height: 1.5em; font-weight: 600; }
     .msg.bad { color: #c0577e; }
+    .msg.good { color: #2f6b57; }
     .box { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 560px; }
     th, td { text-align: left; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 0.93rem; }
@@ -26,11 +30,36 @@
     .num { text-align: right; white-space: nowrap; }
     .bar { height: 8px; border-radius: 99px; background: var(--line); min-width: 80px; }
     .bar i { display: block; height: 100%; border-radius: 99px; background: var(--lavender); }
-    .tag { display: inline-block; padding: 0.05rem 0.6rem; border-radius: 99px; font-size: 0.8rem; font-weight: 700; background: var(--line); }
-    .tag.paid { background: var(--mint); }
-    .tag.needs_attention { background: var(--pink); }
+    .tag { display: inline-block; padding: 0.05rem 0.6rem; border-radius: 99px; font-size: 0.8rem; font-weight: 700; background: var(--line); color: var(--heading); }
+    .tag.paid, .tag.delivered { background: var(--mint); }
+    .tag.needs_attention, .tag.cancelled { background: var(--pink); }
+    .tag.processing { background: var(--lavender); }
+    .tag.packed { background: var(--butter); }
+    .tag.shipped { background: var(--sky); }
     .muted { color: var(--muted); }
     .hidden { display: none; }
+
+    .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.8rem; }
+    .check { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer; }
+    .check input { width: 18px; height: 18px; flex: none; }
+    .order { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 1rem 1.2rem; margin-bottom: 0.9rem; }
+    .order-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+    .order-id { color: var(--heading); font-weight: 800; font-size: 1.05rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.8rem 1.4rem; margin-top: 0.8rem; font-size: 0.93rem; }
+    .facts h4 { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.15rem; }
+    .facts a { color: var(--heading); }
+    .manage { margin-top: 0.9rem; border-top: 1px solid var(--line); padding-top: 0.7rem; }
+    .manage summary { cursor: pointer; font-weight: 800; color: var(--heading); }
+    .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem 1rem; margin-top: 0.8rem; }
+    .form label { display: grid; gap: 0.2rem; font-size: 0.85rem; font-weight: 700; min-width: 0; }
+    .form .wide { grid-column: 1 / -1; }
+    .form .check { display: flex; }
+    .quick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.4rem; font-weight: 400; }
+    .save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; }
+    .save-row .msg { margin-top: 0; }
+    .history { margin-top: 0.8rem; font-size: 0.88rem; color: var(--muted); }
+    .history li { margin-left: 1.1rem; }
   </style>
 </head>
 <body>
@@ -49,72 +78,188 @@
   <p class="msg" id="msg" role="status"></p>
 
   <div id="out" class="hidden">
+    <h2>Orders</h2>
+    <p class="sub">Open "Update this order" on an order to change its step, delivery date, courier and tracking. Tick the email box and the customer is told about it.</p>
+    <div class="tools">
+      <label class="check"><input type="checkbox" id="unpaid" /> Also show orders that were never paid</label>
+      <span class="muted" id="count"></span>
+    </div>
+    <div id="orders"></div>
+
     <h2>What people are looking at</h2>
     <p class="sub">Views count once per visitor per visit. Sold counts pieces bought. The score is views + 3 × cart adds + 10 × sold.</p>
     <div class="box"><table id="stats"></table></div>
-
-    <h2>Orders</h2>
-    <div class="box"><table id="orders"></table></div>
   </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
     const rupees = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+    const STEPS = [["processing", "Order placed"], ["packed", "Packed"], ["shipped", "Shipped"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
+    const STEP_NAME = Object.fromEntries(STEPS);
+    const DEFAULT_DAYS = 15; // the same 15 days the shop uses for a new order
 
-    // builds a table from plain values, so nothing a customer typed is ever treated as HTML
+    // Everything is built from plain text, so nothing a customer typed is ever treated as HTML.
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const tag = (label, kind) => el("span", "tag " + kind, label);
+    const day = (iso) => { const d = new Date(iso + "T00:00:00"); return isNaN(d) ? iso : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
+    const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const plusDays = (from, n) => { const d = new Date(from); d.setDate(d.getDate() + n); return iso(d); };
+    const link = (href, text) => { const a = el("a", "", text); a.href = href; return a; };
+
+    const base = () => $("api").value.trim().replace(/\/+$/, "");
+    async function call(path, body) {
+      const res = await fetch(base() + path, {
+        method: body ? "POST" : "GET",
+        headers: { "X-Admin-Token": $("token").value, ...(body ? { "Content-Type": "application/json" } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (res.status === 403) throw new Error("That token isn't right.");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "The server answered with an error (" + res.status + ").");
+      return data;
+    }
+
     function fill(table, heads, rows) {
       table.replaceChildren();
       const hr = table.insertRow();
       heads.forEach(([label, cls]) => { const th = document.createElement("th"); th.textContent = label; if (cls) th.className = cls; hr.appendChild(th); });
-      if (!rows.length) {
-        const td = table.insertRow().insertCell(); td.colSpan = heads.length; td.className = "muted"; td.textContent = "Nothing here yet."; return;
-      }
+      if (!rows.length) { const td = table.insertRow().insertCell(); td.colSpan = heads.length; td.className = "muted"; td.textContent = "Nothing here yet."; return; }
       rows.forEach((cells) => {
         const tr = table.insertRow();
-        cells.forEach((c, i) => {
-          const td = tr.insertCell();
-          if (heads[i][1]) td.className = heads[i][1];
-          if (c instanceof Node) td.appendChild(c); else td.textContent = c;
-        });
+        cells.forEach((c, i) => { const td = tr.insertCell(); if (heads[i][1]) td.className = heads[i][1]; if (c instanceof Node) td.appendChild(c); else td.textContent = c; });
       });
     }
-    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-    async function get(path) {
-      const base = $("api").value.trim().replace(/\/+$/, "");
-      const res = await fetch(base + path, { headers: { "X-Admin-Token": $("token").value } });
-      if (res.status === 403) throw new Error("That token isn't right.");
-      if (!res.ok) throw new Error("The server answered with an error (" + res.status + ").");
-      return res.json();
+    // ----- one order -----
+    function orderCard(o, open) {
+      const card = el("div", "order");
+      const c = o.customer || {};
+      const paid = o.status === "paid";
+      const counted = paid || o.status === "needs_attention";
+
+      const top = el("div", "order-top");
+      const left = el("div");
+      left.append(el("div", "order-id", o.order_id), el("div", "muted", "Ordered " + new Date(o.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })));
+      const tags = el("div", "tags");
+      tags.append(tag(paid ? "paid" : o.status === "needs_attention" ? "paid, needs a refund" : "never paid", o.status));
+      if (counted) tags.append(tag(STEP_NAME[o.fulfilment] || "Order placed", o.fulfilment || "processing"));
+      top.append(left, tags, el("strong", "", rupees(o.total)));
+      card.append(top);
+
+      const facts = el("div", "facts");
+      const block = (title, ...nodes) => { const d = el("div"); d.append(el("h4", "", title)); nodes.forEach((n) => d.append(n)); facts.append(d); };
+      block("Items", ...(o.items || []).map((i) => el("div", "", i.title + " × " + i.qty + " (" + rupees(i.price * i.qty) + ")")), el("div", "muted", "Shipping " + rupees(o.shipping)));
+      const phone = el("div"); phone.append("Phone: ", link("tel:" + (c.phone || ""), c.phone || ""));
+      const mail = el("div"); mail.append("Email: ", link("mailto:" + (c.email || ""), c.email || ""));
+      block("Customer", el("div", "", c.name || ""), phone, mail);
+      block("Ship to", el("div", "", c.address || ""), el("div", "", [c.city, c.state].filter(Boolean).join(", ") + " – " + (c.pincode || "")));
+      if (counted) {
+        block("Delivery", el("div", "", "Expected: " + day(o.expected_delivery)), el("div", "muted", o.courier ? o.courier + (o.tracking_number ? " · " + o.tracking_number : "") : "No courier yet"));
+      }
+      card.append(facts);
+
+      if (paid) card.append(manager(o, card, open));
+      return card;
     }
+
+    // ----- the "update this order" form -----
+    function manager(o, card, open) {
+      const det = el("details", "manage");
+      det.append(el("summary", "", "Update this order"));
+      const form = el("div", "form");
+
+      const field = (label, input, wide) => { const l = el("label", wide ? "wide" : ""); l.append(label, input); form.append(l); return input; };
+      const step = el("select");
+      STEPS.forEach(([v, name]) => { const op = el("option", "", name); op.value = v; step.append(op); });
+      step.value = o.fulfilment || "processing";
+      field("Step", step);
+
+      const date = el("input"); date.type = "date"; date.value = o.expected_delivery || "";
+      const dateLabel = el("label"); dateLabel.append("Expected delivery date", date);
+      const quick = el("span", "quick");
+      quick.append("From today:");
+      [3, 5, 7, 10, 15].forEach((n) => {
+        const b = el("button", "btn small", "+" + n + " days"); b.type = "button";
+        b.onclick = () => { date.value = plusDays(new Date(), n); date.dispatchEvent(new Event("input")); };
+        quick.append(b);
+      });
+      const reset = el("button", "btn small", DEFAULT_DAYS + " days from the order"); reset.type = "button";
+      reset.onclick = () => { date.value = plusDays(new Date((o.placed_on || iso(new Date())) + "T00:00:00"), DEFAULT_DAYS); date.dispatchEvent(new Event("input")); };
+      quick.append(reset); dateLabel.append(quick); form.append(dateLabel);
+
+      const courier = field("Courier (for example DTDC or India Post)", Object.assign(el("input"), { value: o.courier || "", maxLength: 80 }));
+      const number = field("Tracking number", Object.assign(el("input"), { value: o.tracking_number || "", maxLength: 80 }));
+      const url = field("Tracking link (optional)", Object.assign(el("input"), { value: o.tracking_url || "", maxLength: 300, placeholder: "https://…" }), true);
+      const note = field("Message to the customer (they see it on their order)", Object.assign(el("textarea"), { rows: 2, maxLength: 500 }), true);
+
+      const mailLabel = el("label", "check wide"); const mailBox = el("input"); mailBox.type = "checkbox";
+      mailLabel.append(mailBox, "Email the customer about this update"); form.append(mailLabel);
+
+      // a sensible default: tell the customer when the step or the date changes
+      const suggest = () => { mailBox.checked = step.value !== (o.fulfilment || "processing") || date.value !== (o.expected_delivery || ""); };
+      step.onchange = suggest; date.oninput = suggest;
+
+      const row = el("div", "save-row wide"); const save = el("button", "btn", "Save"); const status = el("span", "msg");
+      const again = el("button", "btn small", "Email the order details again"); again.type = "button";
+      again.onclick = async () => {
+        status.className = "msg"; status.textContent = "Sending…"; again.disabled = true;
+        try {
+          const r = await call("/api/admin/orders/" + encodeURIComponent(o.order_id) + "/resend", {});
+          status.className = r.ok ? "msg good" : "msg bad";
+          status.textContent = r.ok ? "Sent to " + r.sent_to + "." : "Couldn't send. Check your email settings in Vercel.";
+        } catch (e) { status.className = "msg bad"; status.textContent = e.message; }
+        again.disabled = false;
+      };
+      row.append(save, again, status); form.append(row);
+      det.append(form);
+
+      save.onclick = async () => {
+        status.className = "msg"; status.textContent = "Saving…"; save.disabled = true;
+        try {
+          const res = await call("/api/admin/orders/" + encodeURIComponent(o.order_id), {
+            fulfilment: step.value, expected_delivery: date.value, courier: courier.value, tracking_number: number.value,
+            tracking_url: url.value, note: note.value, notify_customer: mailBox.checked,
+          });
+          const fresh = orderCard(res.order, true);
+          card.replaceWith(fresh);
+          const m = fresh.querySelector(".save-row .msg");
+          m.className = "msg good"; m.textContent = res.emailed ? "Saved. The customer was emailed." : "Saved.";
+          const i = ORDERS.findIndex((x) => x.order_id === res.order.order_id);
+          if (i >= 0) ORDERS[i] = res.order;
+        } catch (e) { status.className = "msg bad"; status.textContent = e.message; save.disabled = false; }
+      };
+
+      if (o.events && o.events.length) {
+        const h = el("ul", "history");
+        o.events.forEach((e) => h.append(el("li", "", (e.label || "") + " · " + new Date(e.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + (e.note ? " · " + e.note : ""))));
+        det.append(h);
+      }
+      if (open) det.open = true;
+      return det;
+    }
+
+    let ORDERS = [];
+    function showOrders() {
+      const all = $("unpaid").checked;
+      const list = ORDERS.filter((o) => all || o.status === "paid" || o.status === "needs_attention");
+      const box = $("orders"); box.replaceChildren();
+      if (!list.length) box.append(el("p", "muted", "No orders yet."));
+      list.forEach((o) => box.append(orderCard(o, false)));
+      $("count").textContent = list.length + " order" + (list.length === 1 ? "" : "s");
+    }
+    $("unpaid").onchange = showOrders;
 
     $("go").onclick = async () => {
       const msg = $("msg"); msg.className = "msg"; msg.textContent = "Loading…";
       try {
-        const [stats, orders] = await Promise.all([get("/api/admin/stats"), get("/api/admin/orders")]);
+        const [stats, orders] = await Promise.all([call("/api/admin/stats"), call("/api/admin/orders")]);
+        ORDERS = orders; showOrders();
         const top = Math.max(1, ...stats.map((r) => r.score));
         fill($("stats"), [["Piece"], ["Views", "num"], ["In cart", "num"], ["Sold", "num"], ["Score", "num"], [""]],
-          stats.map((r) => {
-            const bar = el("div", "bar"); const fillBar = el("i"); fillBar.style.width = Math.round((r.score / top) * 100) + "%"; bar.appendChild(fillBar);
-            return [r.title, r.views, r.cart_adds, r.sold, r.score, bar];
-          }));
-        fill($("orders"), [["When"], ["Order"], ["Status"], ["Customer"], ["Items"], ["Total", "num"]],
-          orders.map((o) => {
-            const c = o.customer || {};
-            return [
-              new Date(o.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
-              o.order_id,
-              el("span", "tag " + o.status, o.status === "paid" ? "paid" : o.status === "needs_attention" ? "needs a refund" : "not paid"),
-              [c.name, c.phone, c.city + ", " + c.state].filter(Boolean).join(" · "),
-              (o.items || []).map((i) => i.title + " × " + i.qty).join(", "),
-              rupees(o.total),
-            ];
-          }));
+          stats.map((r) => { const bar = el("div", "bar"); const f = el("i"); f.style.width = Math.round((r.score / top) * 100) + "%"; bar.append(f); return [r.title, r.views, r.cart_adds, r.sold, r.score, bar]; }));
         $("out").classList.remove("hidden");
         msg.textContent = "";
-      } catch (e) {
-        msg.className = "msg bad"; msg.textContent = e.message || "Couldn't load. Check the address and your connection.";
-      }
+      } catch (e) { msg.className = "msg bad"; msg.textContent = e.message || "Couldn't load. Check the address and your connection."; }
     };
   </script>
 </body>

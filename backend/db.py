@@ -167,6 +167,7 @@
 
 """Data layer. Local JSON files now; set USE_FIRESTORE=true to use Firestore."""
 import json
+import re
 import os
 import time
 from datetime import datetime, timezone
@@ -186,23 +187,58 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _start_firebase():
+    """Connects to Firebase once. Used by the database and by Google sign-in."""
+    import firebase_admin
+    from firebase_admin import credentials
+
+    if firebase_admin._apps:
+        return
+    # On Vercel there is no key file: the whole JSON lives in FIREBASE_CREDENTIALS_JSON.
+    # Locally we fall back to the serviceAccountKey.json file.
+    raw_json = os.getenv("FIREBASE_CREDENTIALS_JSON", "").strip()
+    if raw_json:
+        cred = credentials.Certificate(json.loads(raw_json))
+    else:
+        cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIALS", "serviceAccountKey.json"))
+    firebase_admin.initialize_app(cred)
+
+
 def _firestore():
     global _client
     if _client is None:
-        import firebase_admin
-        from firebase_admin import credentials, firestore
+        from firebase_admin import firestore
 
-        # On Vercel there is no key file: the whole JSON lives in FIREBASE_CREDENTIALS_JSON.
-        # Locally we fall back to the serviceAccountKey.json file.
-        raw_json = os.getenv("FIREBASE_CREDENTIALS_JSON", "").strip()
-        if raw_json:
-            cred = credentials.Certificate(json.loads(raw_json))
-        else:
-            cred = credentials.Certificate(os.getenv("FIREBASE_CREDENTIALS", "serviceAccountKey.json"))
-        if not firebase_admin._apps:
-            firebase_admin.initialize_app(cred)
+        _start_firebase()
         _client = firestore.client()
     return _client
+
+
+def verify_user_token(id_token: str) -> dict:
+    """Checks the token of a signed-in visitor (Google, or email and password).
+    Raises if the token is fake or has expired."""
+    from firebase_admin import auth
+
+    _start_firebase()
+    claims = auth.verify_id_token(id_token)
+    return {
+        "uid": claims["uid"],
+        "email": claims.get("email", ""),
+        "email_verified": bool(claims.get("email_verified")),
+        "name": claims.get("name", ""),
+    }
+
+
+def verify_google_token(id_token: str) -> dict:
+    """Checks the token Google gave a visitor who pressed "Continue with Google".
+    Returns their name and verified email, or raises if the token is fake or has expired."""
+    from firebase_admin import auth
+
+    _start_firebase()
+    claims = auth.verify_id_token(id_token)
+    if not claims.get("email") or not claims.get("email_verified"):
+        raise ValueError("That Google account has no verified email address.")
+    return {"email": claims["email"], "name": claims.get("name", "")}
 
 
 # ---------- local state ----------
@@ -358,6 +394,111 @@ def list_orders() -> list[dict]:
         docs = _firestore().collection("orders").order_by("created_at", direction="DESCENDING").stream()
         return [d.to_dict() for d in docs]
     return sorted(_load_state()["orders"].values(), key=lambda o: o["created_at"], reverse=True)
+
+
+def update_order(order_id: str, fields: dict) -> dict | None:
+    """Saves extra details on an order (delivery steps, courier, dates...) and returns the order."""
+    if USE_FIRESTORE:
+        ref = _firestore().collection("orders").document(order_id)
+        snap = ref.get()
+        if not snap.exists:
+            return None
+        ref.update(fields)
+        return {**snap.to_dict(), **fields}
+    state = _load_state()
+    order = state["orders"].get(order_id)
+    if not order:
+        return None
+    order.update(fields)
+    _save_state(state)
+    return order
+
+
+def orders_for_user(uid: str, email: str, email_verified: bool) -> list[dict]:
+    """The orders that belong to a signed-in person: ones placed while signed in, plus (only when their
+    email is verified) ones placed earlier as a guest with the same email address."""
+    email_l = (email or "").strip().lower()
+    match_email = bool(email_verified and email_l)
+    found: dict[str, dict] = {}
+    if USE_FIRESTORE:
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        col = _firestore().collection("orders")
+        queries = [("uid", uid)]
+        if match_email:
+            queries += [("email_lower", email_l), ("customer.email", email)]  # the 2nd one finds older orders
+        for field, value in queries:
+            for d in col.where(filter=FieldFilter(field, "==", value)).stream():
+                found[d.id] = d.to_dict()
+    else:
+        for o in _load_state()["orders"].values():
+            theirs = (o.get("email_lower") or o["customer"]["email"]).strip().lower()
+            if o.get("uid") == uid or (match_email and theirs == email_l):
+                found[o["order_id"]] = o
+    return sorted(found.values(), key=lambda o: o["created_at"], reverse=True)
+
+
+def _newest_first(found: dict) -> list[dict]:
+    return sorted(found.values(), key=lambda o: o["created_at"], reverse=True)
+
+
+def orders_for_email(email: str) -> list[dict]:
+    """Every order placed with this email address (any case), newest first."""
+    email_l = (email or "").strip().lower()
+    found: dict[str, dict] = {}
+    if not email_l:
+        return []
+    if USE_FIRESTORE:
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        col = _firestore().collection("orders")
+        for field in ("email_lower", "customer.email"):  # the 2nd finds orders saved before email_lower existed
+            for d in col.where(filter=FieldFilter(field, "==", email_l)).stream():
+                found[d.id] = d.to_dict()
+    else:
+        for o in _load_state()["orders"].values():
+            if (o.get("email_lower") or o["customer"]["email"]).strip().lower() == email_l:
+                found[o["order_id"]] = o
+    return _newest_first(found)
+
+
+def orders_for_phone(digits: str) -> list[dict]:
+    """Every order placed with this phone number (the last 10 digits), newest first."""
+    digits = (digits or "")[-10:]
+    found: dict[str, dict] = {}
+    if len(digits) < 7:
+        return []
+
+    def same(o):
+        return re.sub(r"\D", "", o["customer"].get("phone") or "")[-10:] == digits
+
+    if USE_FIRESTORE:
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        for d in _firestore().collection("orders").where(filter=FieldFilter("phone_digits", "==", digits)).stream():
+            found[d.id] = d.to_dict()
+        if not found:  # orders saved before phone_digits existed: a shop this size can simply be scanned
+            found = {o["order_id"]: o for o in list_orders() if same(o)}
+    else:
+        found = {o["order_id"]: o for o in _load_state()["orders"].values() if same(o)}
+    return _newest_first(found)
+
+
+def kv_get(collection: str, doc_id: str) -> dict | None:
+    """Small records the shop keeps for itself (the one-time codes)."""
+    if USE_FIRESTORE:
+        snap = _firestore().collection(collection).document(doc_id).get()
+        return snap.to_dict() if snap.exists else None
+    return _load_state().get(collection, {}).get(doc_id)
+
+
+def kv_set(collection: str, doc_id: str, data: dict) -> None:
+    if USE_FIRESTORE:
+        _firestore().collection(collection).document(doc_id).set(data)
+        return
+    state = _load_state()
+    state.setdefault(collection, {})[doc_id] = data
+    _save_state(state)
 
 
 def mark_paid(order_id: str, payment_id: str) -> tuple[dict, bool]:

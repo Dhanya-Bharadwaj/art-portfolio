@@ -5,10 +5,10 @@ const BASE = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
 
 export const DEFAULT_SHOP = { currency: "INR", shipping_fee: 150, home_state: "Karnataka", shipping_fee_other: 350, free_shipping_over: 0, payment_mode: "demo", razorpay_key_id: "" };
 
-async function request(path, options) {
+async function request(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: { "Content-Type": "application/json", ...options.headers },
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -20,9 +20,25 @@ async function request(path, options) {
 
 export const getArtworks = () => request("/api/artworks");
 export const getShopConfig = () => request("/api/config").catch(() => DEFAULT_SHOP);
-export const createOrder = (payload) => request("/api/orders", { method: "POST", body: JSON.stringify(payload) });
+// token = the login token of a signed-in customer (optional). It links the order to their account.
+export const createOrder = (payload, token) =>
+  request("/api/orders", { method: "POST", body: JSON.stringify(payload), headers: token ? { Authorization: `Bearer ${token}` } : {} });
 export const verifyOrder = (payload) => request("/api/orders/verify", { method: "POST", body: JSON.stringify(payload) });
 export const sendMessage = (payload) => request("/api/contact", { method: "POST", body: JSON.stringify(payload) });
+
+// Following orders: with the order number + the email or phone used, or as a logged-in customer
+export const trackOrder = (payload) => request("/api/orders/track", { method: "POST", body: JSON.stringify(payload) });
+// Finding orders without the order number: a 6-digit code is emailed to the address on the order, then entered here
+export const startLookup = (contact) => request("/api/orders/lookup/start", { method: "POST", body: JSON.stringify({ contact }) });
+export const verifyLookup = (contact, code) => request("/api/orders/lookup/verify", { method: "POST", body: JSON.stringify({ contact, code }) });
+// A logged-in customer adds a guest order to their account
+export const claimOrder = (token, payload) =>
+  request("/api/my/claim", { method: "POST", body: JSON.stringify(payload), headers: { Authorization: `Bearer ${token}` } });
+export const getMyOrders = (token) => request("/api/my/orders", { headers: { Authorization: `Bearer ${token}` } });
+
+// Address helpers for checkout (the server asks free public services, so these may come back "not found")
+export const lookupPincode = (pin) => request(`/api/pincode/${encodeURIComponent(pin)}`);
+export const reverseGeocode = (lat, lon) => request(`/api/reverse-geocode?lat=${lat}&lon=${lon}`);
 
 // Quietly tells the shop that someone opened a piece or added it to the cart (this feeds "Best sellers").
 // Each person is counted once per visit for each piece, and a failure is never shown to anyone.
