@@ -190,7 +190,6 @@ export default function Checkout() {
               <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#2f2a4a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             </motion.div>
             <h2>Thank you!</h2>
-<<<<<<< HEAD
             <p>Your order is confirmed. I've emailed the details to {form.email}, and I'll write again when it ships. If you can't see the email, please check your spam folder.</p>
             <div className="order-id-box">
               <small>Your order number</small>
@@ -198,10 +197,6 @@ export default function Checkout() {
             </div>
             <p className="order-id-note">Please take a screenshot of this order number. You can also find your orders later with just your email or phone number.</p>
             <p>Expected delivery is about 15 days from today.</p>
-=======
-            <p>Your order <strong>{doneId}</strong> is confirmed. I've emailed the details to {form.email}, and I'll write again when it ships.</p>
-            <p>Expected delivery is about 15 days from today. You can follow your order any time with its number.</p>
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
             <div className="btn-row done-actions">
               <button className="btn" onClick={() => { closeCheckout(); openOrders({ tab: "track", orderId: doneId, contact: form.email, auto: true }); }}>Track this order</button>
               <button className="btn ghost" onClick={closeCheckout}>Back to the gallery</button>

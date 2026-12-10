@@ -11,11 +11,8 @@ from the private dashboard page (admin.html).
 Payment is a separate thing and is not touched here: an order's "status" still says whether it
 was paid, while "fulfilment" says where the parcel is.
 """
-<<<<<<< HEAD
 import hashlib
 import hmac
-=======
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 import os
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -173,7 +170,6 @@ def apply_update(order: dict, changes: dict) -> dict:
     if new:
         new["events"] = events
     return new
-<<<<<<< HEAD
 
 
 def track_key(order_id: str) -> str:
@@ -184,5 +180,3 @@ def track_key(order_id: str) -> str:
     if not secret:
         return ""
     return hmac.new(secret.encode(), order_id.encode(), hashlib.sha256).hexdigest()[:24]
-=======
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416

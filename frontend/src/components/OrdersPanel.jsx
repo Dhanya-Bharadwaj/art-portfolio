@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-<<<<<<< HEAD
 import { claimOrder, getMyOrders, startLookup, trackOrder, verifyLookup } from "../api";
-=======
-import { getMyOrders, trackOrder } from "../api";
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 import { accountProblem, useAccount } from "../account";
 import { useOrders } from "../orders";
 import OrderCard from "./OrderCard";
@@ -161,7 +157,6 @@ function MyOrders({ onTrack }) {
   );
 }
 
-<<<<<<< HEAD
 // ---------- find an order: with the number, or with just an email or phone and an emailed code ----------
 function TrackForm({ start, onAccount }) {
   const { user, available, token } = useAccount();
@@ -188,31 +183,12 @@ function TrackForm({ start, onAccount }) {
     try {
       await job();
     } catch (e) {
-=======
-// ---------- follow an order with its number ----------
-function TrackForm({ start }) {
-  const [orderId, setOrderId] = useState(start.orderId);
-  const [contact, setContact] = useState(start.contact);
-  const [order, setOrder] = useState(null);
-  const [problem, setProblem] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const look = async (id, who) => {
-    setProblem("");
-    if (!id.trim() || !who.trim()) return setProblem("Please enter your order number, and the email or phone number you used.");
-    setBusy(true);
-    try {
-      setOrder(await trackOrder({ order_id: id.trim(), contact: who.trim() }));
-    } catch (e) {
-      setOrder(null);
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
       setProblem(e.message);
     } finally {
       setBusy(false);
     }
   };
 
-<<<<<<< HEAD
   // with the order number: no code needed
   const byNumber = (id, who, key) =>
     guard(async () => {
@@ -318,24 +294,6 @@ function TrackForm({ start }) {
       <button className="btn wide auth-submit" onClick={find} disabled={busy}>{busy ? "Please wait…" : orderId.trim() ? "Find my order" : "Email me a code"}</button>
       <p className="form-error" role="status">{problem}</p>
       <p className="ord-tip">Tip: when you order, take a screenshot of your order number. It is also in the email I send you.</p>
-=======
-  // straight after paying, the thank-you screen opens this with everything filled in
-  useEffect(() => {
-    if (start.auto && start.orderId && start.contact) look(start.orderId, start.contact);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <div>
-      <p className="auth-lead">Enter the order number from your confirmation email, and the email address or phone number you ordered with. No account needed.</p>
-      <div className="fields" onKeyDown={(e) => e.key === "Enter" && look(orderId, contact)}>
-        <label className="wide">Order number<input value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="ORD-1A2B3C4D" autoComplete="off" maxLength={40} /></label>
-        <label className="wide">Email or phone number<input value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="off" maxLength={120} /></label>
-      </div>
-      <button className="btn wide auth-submit" onClick={() => look(orderId, contact)} disabled={busy}>{busy ? "Looking…" : "Find my order"}</button>
-      <p className="form-error" role="status">{problem}</p>
-      {order && <OrderCard order={order} />}
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
     </div>
   );
 }
@@ -364,19 +322,11 @@ export default function OrdersPanel() {
 
         <div className="ord-tabs" role="tablist">
           {available && <button role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "on" : ""} onClick={() => setTab("mine")}>My orders</button>}
-<<<<<<< HEAD
           <button role="tab" aria-selected={tab === "track"} className={tab === "track" ? "on" : ""} onClick={() => setTab("track")}>Find an order</button>
         </div>
 
         <div className="ord-body">
           {tab === "mine" && available ? <MyOrders onTrack={() => setTab("track")} /> : <TrackForm start={start} onAccount={() => setTab("mine")} />}
-=======
-          <button role="tab" aria-selected={tab === "track"} className={tab === "track" ? "on" : ""} onClick={() => setTab("track")}>Track an order</button>
-        </div>
-
-        <div className="ord-body">
-          {tab === "mine" && available ? <MyOrders onTrack={() => setTab("track")} /> : <TrackForm start={start} />}
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
         </div>
       </motion.div>
     </motion.div>

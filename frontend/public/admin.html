@@ -200,7 +200,6 @@
       step.onchange = suggest; date.oninput = suggest;
 
       const row = el("div", "save-row wide"); const save = el("button", "btn", "Save"); const status = el("span", "msg");
-<<<<<<< HEAD
       const again = el("button", "btn small", "Email the order details again"); again.type = "button";
       again.onclick = async () => {
         status.className = "msg"; status.textContent = "Sending…"; again.disabled = true;
@@ -212,9 +211,6 @@
         again.disabled = false;
       };
       row.append(save, again, status); form.append(row);
-=======
-      row.append(save, status); form.append(row);
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
       det.append(form);
 
       save.onclick = async () => {

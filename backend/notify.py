@@ -235,23 +235,14 @@ def _order_html(order: dict, label: str, headline: str, note: str = "") -> str:
     return _frame(label, headline, inner, f"{_rupees(order.get('total'))} from {c.get('name')}")
 
 
-<<<<<<< HEAD
 def _owner_jobs(order: dict) -> dict:
     """What to tell YOU when a new order has been paid for."""
-=======
-def order_paid(order: dict) -> dict:
-    """A new order has been paid for."""
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
     c = order.get("customer", {})
     headline = f"{c.get('name')} ordered for {_rupees(order.get('total'))}"
     text = _order_text(order, headline)
     short = _order_text(order, f"NEW ORDER {order.get('order_id')}").replace("\n\n", "\n")
     reply = (c.get("name", ""), c.get("email", ""))
-<<<<<<< HEAD
     return {
-=======
-    return _run_all({
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
         "email": lambda: _send_email(f"New order {order.get('order_id')}: {_rupees(order.get('total'))}", text,
                                      _order_html(order, "New order", headline), reply_to=reply),
         "whatsapp": lambda: _send_whatsapp(short),
@@ -318,7 +309,6 @@ def _customer_email(order: dict, subject: str, text: str, page: str) -> dict:
 
 
 def _track_link(order: dict) -> str:
-<<<<<<< HEAD
     """Opens that one order straight away, with nothing to type."""
     key = fulfilment.track_key(order["order_id"])
     return f"{_site()}/#track={quote(order['order_id'])}" + (f"&k={key}" if key else "")
@@ -326,13 +316,6 @@ def _track_link(order: dict) -> str:
 
 def _confirmation_parts(order: dict):
     """The customer's confirmation: the order number, the expected date, and where to follow the order."""
-=======
-    return f"{_site()}/#track={quote(order['order_id'])}"
-
-
-def customer_order_confirmed(order: dict) -> dict:
-    """Sent right after payment: the order number, the expected date, and where to follow the order."""
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
     e = html.escape
     c = order.get("customer", {})
     first = (c.get("name") or "there").split()[0]
@@ -374,7 +357,6 @@ def customer_order_confirmed(order: dict) -> dict:
         f"I will email you again as soon as it ships.</div>"
     )
     page = _frame("Order confirmed", "Thank you for your order", inner, f"Order {order['order_id']} is confirmed", CUSTOMER_FOOTER)
-<<<<<<< HEAD
     return f"Your order {order['order_id']} is confirmed", text, page
 
 
@@ -410,9 +392,6 @@ def login_code(email: str, code: str) -> dict:
     page = _frame("Your orders", "Your code", inner, f"Your code is {code}",
                   "You are getting this because someone asked to see the orders for this email address on my website.")
     return _run_all({"email": lambda: _send_email(f"{code} is your code to see your orders", text, page, from_name=SHOP, to=email)})
-=======
-    return _customer_email(order, f"Your order {order['order_id']} is confirmed", text, page)
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
 
 
 def customer_update(order: dict, changes: dict) -> dict:

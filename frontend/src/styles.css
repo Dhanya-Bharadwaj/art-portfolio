@@ -771,7 +771,6 @@ html, body { max-width: 100%; }
   .ord-body { padding: 1rem 1.2rem 2rem; }
   .order-steps li { font-size: 0.76rem; }
 }
-<<<<<<< HEAD
 
 /* find an order: emailed code, tips, and the order number on the thank-you screen */
 .optional { color: var(--muted); font-weight: 400; }
@@ -783,5 +782,3 @@ html, body { max-width: 100%; }
 .order-id-box strong { color: var(--heading); font-size: clamp(1.3rem, 6vw, 1.8rem); letter-spacing: 0.04em; overflow-wrap: anywhere; }
 .order-id-note { color: var(--heading); font-weight: 700; font-size: 0.95rem; line-height: 1.5; }
 
-=======
->>>>>>> f7866ef8217d960fb3f89bd5607f38363afa3416
