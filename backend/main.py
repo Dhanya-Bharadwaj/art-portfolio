@@ -166,6 +166,7 @@ import secrets
 import uuid
 from typing import Literal
 
+import httpx
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -252,8 +253,9 @@ class OrderUpdateIn(BaseModel):
 
 
 class VerifyIn(BaseModel):
-    order_id: str
+    order_id: str = ""
     razorpay_payment_id: str = ""
+    razorpay_order_id: str = ""
     razorpay_signature: str = ""
 
 
@@ -377,12 +379,19 @@ def create_order(body: OrderIn, authorization: str = Header(default="")):
     subtotal = sum(l["price"] * l["qty"] for l in lines)
     shipping = shipping_for(body.customer.state, subtotal)
     total = subtotal + shipping
+    amount_minor = total * 100
+    if amount_minor < 100:
+        raise HTTPException(400, "The minimum payment amount is 100 paise.")
     order_id = "ORD-" + uuid.uuid4().hex[:8].upper()
 
     try:
-        gw = payments.create_gateway_order(total * 100, order_id)
-    except Exception:
-        raise HTTPException(502, "Payment service is unavailable. Please try again in a moment.")
+        gw = payments.create_gateway_order(amount_minor, order_id)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 401:
+            raise HTTPException(401, "Razorpay authentication failed. Check the configured API keys.") from exc
+        raise HTTPException(500, "Payment service is unavailable. Please try again in a moment.") from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(500, "Payment service is unavailable. Please try again in a moment.") from exc
 
     db.save_order({
         "order_id": order_id, "status": "created", "gateway_order_id": gw["id"],
@@ -399,13 +408,23 @@ def create_order(body: OrderIn, authorization: str = Header(default="")):
 
 @app.post("/api/orders/verify")
 def verify_order(body: VerifyIn):
+    if not body.order_id.strip():
+        raise HTTPException(400, "Missing order_id.")
+    if payments.MODE == "razorpay" and not all((
+        body.razorpay_payment_id,
+        body.razorpay_order_id,
+        body.razorpay_signature,
+    )):
+        raise HTTPException(400, "Missing Razorpay payment verification fields.")
     order = db.get_order(body.order_id)
     if not order:
         raise HTTPException(404, "Order not found")
-    if order["status"] == "paid":
-        return {"ok": True, "order_id": order["order_id"]}
+    if payments.MODE == "razorpay" and body.razorpay_order_id != order["gateway_order_id"]:
+        raise HTTPException(400, "Payment could not be verified.")
     if not payments.verify_signature(order["gateway_order_id"], body.razorpay_payment_id, body.razorpay_signature):
         raise HTTPException(400, "Payment could not be verified.")
+    if order["status"] == "paid":
+        return {"ok": True, "order_id": order["order_id"]}
     order = _finish_payment(order, body.razorpay_payment_id)
     if not order:
         raise HTTPException(409, "Sorry, this piece was just bought by someone else. Your payment will be refunded.")

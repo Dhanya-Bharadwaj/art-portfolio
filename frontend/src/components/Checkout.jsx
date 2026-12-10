@@ -167,7 +167,11 @@ export default function Checkout() {
         description: `Order ${o.order_id}`,
         prefill: { name: form.name, email: form.email, contact: form.phone },
         theme: { color: "#CDBEF5" },
-        handler: (r) => finish(o.order_id, { razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature }),
+        handler: (r) => finish(o.order_id, {
+          razorpay_payment_id: r.razorpay_payment_id,
+          razorpay_order_id: r.razorpay_order_id,
+          razorpay_signature: r.razorpay_signature,
+        }),
         modal: { ondismiss: () => setBusy(false) },
       });
       rz.on("payment.failed", () => {
