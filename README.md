@@ -30,6 +30,10 @@ uvicorn main:app --reload --port 8000
 cd frontend
 npm install
 npm run dev                      # http://localhost:5173
+
+
+
+python seed_firestore.py
 ```
 
 Check the backend directly: http://localhost:8000/api/artworks
