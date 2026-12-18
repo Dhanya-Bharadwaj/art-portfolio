@@ -4,7 +4,8 @@ import Slideshow from "./Slideshow";
 import AddButton from "./AddButton";
 import EnquireButton from "./EnquireButton";
 import { useCart } from "../cart";
-import { hasPrice, metaLine, optimizedSrc, priceLabel, stockNote } from "../format";
+import ArtImage from "./ArtImage";
+import { hasPrice, metaLine, photosOf, priceLabel, stockNote } from "../format";
 
 const slide = {
   enter: (d) => ({ x: d * 80, opacity: 0 }),
@@ -14,7 +15,8 @@ const slide = {
 
 export default function Lightbox({ art, dir, position, onClose, onPrev, onNext }) {
   const { shop, add, startCheckout } = useCart();
-  const images = art.images?.length ? art.images : [art.image];
+  const images = photosOf(art);
+  const points = (art.highlights || []).filter((t) => t && String(t).trim());
   const n = images.length;
   const [idx, setIdx] = useState(0);
   const i = Math.min(idx, n - 1);
@@ -52,13 +54,13 @@ export default function Lightbox({ art, dir, position, onClose, onPrev, onNext }
           <motion.div key={art.id} className="lb-slide" style={{ "--accent": art.accent }} custom={dir} variants={slide} initial="enter" animate="center" exit="exit" transition={{ duration: 0.28 }}>
             <div className="lb-media">
               <div className="frame lb-frame" style={{ aspectRatio: art.ratio, "--r": art.ratio }}>
-                <Slideshow art={art} effect="slide" fit="contain" index={i} onChange={setIdx} arrows swipe badge dots={false} sizes="(max-width: 700px) 100vw, 60vw" priority />
+                <Slideshow art={art} effect="slide" fit="contain" index={i} onChange={setIdx} arrows swipe badge dots={false} priority />
               </div>
               {n > 1 && (
                 <div className="thumbs" aria-label="All photos">
-                  {images.map((src, k) => (
-                    <button key={src} className={k === i ? "thumb-btn on" : "thumb-btn"} onClick={() => setIdx(k)} aria-label={`Photo ${k + 1} of ${n}`}>
-                      <img src={optimizedSrc(src, 480)} alt="" loading="lazy" decoding="async" draggable="false" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = src; }} />
+                  {images.map((img, k) => (
+                    <button key={img.desktop} className={k === i ? "thumb-btn on" : "thumb-btn"} onClick={() => setIdx(k)} aria-label={`Photo ${k + 1} of ${n}`}>
+                      <ArtImage art={art} image={img} small />
                     </button>
                   ))}
                 </div>
@@ -68,10 +70,9 @@ export default function Lightbox({ art, dir, position, onClose, onPrev, onNext }
             <div className="lb-info">
               <h3>{art.title}</h3>
               <p className="lb-meta">{metaLine(art)}</p>
-              <p>{art.description}</p>
               <div className="lb-buy">
                 <span className={hasPrice(art) ? "price big" : "price ask"}>{priceLabel(art, shop.currency)}</span>
-                <span className="card-meta">{stockNote(art)}</span>
+                <span className="handmade-pill">{stockNote(art)}</span>
                 {art.stock <= 0 ? (
                   <p className="sold-note">This piece has found its home.</p>
                 ) : hasPrice(art) ? (
@@ -83,6 +84,19 @@ export default function Lightbox({ art, dir, position, onClose, onPrev, onNext }
                   <div className="lb-actions"><EnquireButton art={art} className="solid" onDone={onClose} /></div>
                 )}
               </div>
+              {points.length > 0 ? (
+                <section className="lb-section">
+                  <h4>About this item</h4>
+                  <ul className="lb-points">{points.map((t) => <li key={t}>{t}</li>)}</ul>
+                </section>
+              ) : (
+                (art.description || art.short) && (
+                  <section className="lb-section">
+                    <h4>About this item</h4>
+                    <p className="lb-desc">{art.description || art.short}</p>
+                  </section>
+                )
+              )}
               <div className="lb-nav">
                 <button onClick={onPrev}>Previous piece</button>
                 <span>{position}</span>

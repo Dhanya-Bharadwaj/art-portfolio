@@ -1,25 +1,54 @@
 [
   {
     "id": "miniatures-food",
-    "title": "Food",
+    "title": "Miniature Food",
     "price": 100,
     "stock": 1,
     "type": "Original",
     "hidden": false,
     "category": "Miniatures",
     "group": "Food",
-    "medium": "Handmade miniature",
-    "description": "A handmade miniature, crafted with tiny details and lots of patience.",
+    "medium": "Miniature",
+    "short": "Tiny dosa, idli, pav bhaji and pizza plates, sculpted and painted by hand.",
+    "highlights": [
+      "Handmade miniature Indian food: dosa with chutneys, idli and vada, pav bhaji, pizza and chocolate squares",
+      "Each piece is sculpted and painted by hand with fine detail",
+      "Presented on miniature trays and plates",
+      "Suitable for shelf and desk display, or as a gift"
+    ],
+    "description": "Handmade miniature food set featuring dosa with chutneys, idli and vada, pav bhaji, pizza and chocolate squares. Each piece is sculpted and painted by hand.",
+    "details": {
+      "Made with": "Hand-sculpted clay, hand-painted and glazed",
+      "Pieces shown": "Dosa with chutneys, idli and vada, pav bhaji, pizza, chocolate squares",
+      "Size": ""
+    },
     "accent": "#F8C8DC",
-    "ratio": 1.0,
-    "image": "/art_images/miniatures/food/chocolate.jpg",
+    "ratio": 0.75,
     "images": [
-      "/art_images/miniatures/food/chocolate.jpg",
-      "/art_images/miniatures/food/dosa.jpg",
-      "/art_images/miniatures/food/idli.jpg",
-      "/art_images/miniatures/food/pavbhaji.jpg",
-      "/art_images/miniatures/food/pizza.jpg",
-       "/art_images/miniatures/food/foods.jpg"
+      {
+        "desktop": "/art_images/desktop/miniatures/food/chocolate.webp",
+        "mobile": "/art_images/mobile/miniatures/food/chocolate.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/miniatures/food/dosa.webp",
+        "mobile": "/art_images/mobile/miniatures/food/dosa.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/miniatures/food/idli.webp",
+        "mobile": "/art_images/mobile/miniatures/food/idli.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/miniatures/food/pavbhaji.webp",
+        "mobile": "/art_images/mobile/miniatures/food/pavbhaji.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/miniatures/food/pizza.webp",
+        "mobile": "/art_images/mobile/miniatures/food/pizza.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/miniatures/food/foods.webp",
+        "mobile": "/art_images/mobile/miniatures/food/foods.webp"
+      }
     ],
     "added": "2026-11-20T13:56:45.739142+00:00",
     "order": 0
@@ -33,13 +62,27 @@
     "hidden": false,
     "category": "Miniatures",
     "group": "Table Stands",
-    "medium": "Handmade miniature",
-    "description": "A handmade miniature, crafted with tiny details and lots of patience.",
+    "medium": "Miniature",
+    "short": "A tiny wooden bookshelf, filled with miniature books.",
+    "highlights": [
+      "Miniature wooden bookshelf filled with tiny handmade books",
+      "Compact size, designed for desks and shelves",
+      "Each book is made by hand, so no two are identical",
+      "A thoughtful gift for readers"
+    ],
+    "description": "Miniature wooden bookshelf filled with tiny handmade books, sized for a desk or shelf.",
+    "details": {
+      "Made with": "Wooden shelf frame with hand-made miniature books",
+      "Number of books": "",
+      "Size": ""
+    },
     "accent": "#BFE8DA",
-    "ratio": 1.0,
-    "image": "/art_images/miniatures/table-stands/mini_library/mini_library.jpg",
+    "ratio": 0.75,
     "images": [
-      "/art_images/miniatures/table-stands/mini_library/mini_library.jpg"
+      {
+        "desktop": "/art_images/desktop/miniatures/table-stands/mini_library/mini_library.webp",
+        "mobile": "/art_images/mobile/miniatures/table-stands/mini_library/mini_library.webp"
+      }
     ],
     "added": "2026-11-20T13:56:45.739142+00:00",
     "order": 1
@@ -53,16 +96,40 @@
     "hidden": false,
     "category": "Miniatures",
     "group": "Table Stands",
-    "medium": "Handmade miniature",
-    "description": "A handmade miniature, crafted with tiny details and lots of patience.",
+    "medium": "Miniature",
+    "short": "A hand-painted mini shelf on a wooden easel, with tiny photos and notes.",
+    "highlights": [
+      "Hand-painted striped board mounted on a wooden easel stand",
+      "Three shelves holding miniature photo prints and notes",
+      "Available in blue, purple and yellow",
+      "Suitable as a desk display or a gift"
+    ],
+    "description": "Hand-painted mini shelf on a wooden easel stand, with three shelves holding miniature photo prints and notes.",
+    "details": {
+      "Made with": "Painted board, wooden easel, three mini shelves, tiny printed photos and notes",
+      "Colours": "Blue, purple, yellow",
+      "Shelves": "3",
+      "Size": ""
+    },
     "accent": "#CDBEF5",
-    "ratio": 1.0,
-    "image": "/art_images/miniatures/table-stands/mini_shelf/yellow_stand.jpg",
+    "ratio": 0.75,
     "images": [
-      "/art_images/miniatures/table-stands/mini_shelf/yellow_stand.jpg",
-      "/art_images/miniatures/table-stands/mini_shelf/blue_stand.jpg",
-      "/art_images/miniatures/table-stands/mini_shelf/purple_stand.jpg",
-      "/art_images/miniatures/table-stands/mini_shelf/table_stands.jpg"
+      {
+        "desktop": "/art_images/desktop/miniatures/table-stands/mini_shelf/yellow_stand.webp",
+        "mobile": "/art_images/mobile/miniatures/table-stands/mini_shelf/yellow_stand.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/miniatures/table-stands/mini_shelf/blue_stand.webp",
+        "mobile": "/art_images/mobile/miniatures/table-stands/mini_shelf/blue_stand.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/miniatures/table-stands/mini_shelf/purple_stand.webp",
+        "mobile": "/art_images/mobile/miniatures/table-stands/mini_shelf/purple_stand.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/miniatures/table-stands/mini_shelf/table_stands.webp",
+        "mobile": "/art_images/mobile/miniatures/table-stands/mini_shelf/table_stands.webp"
+      }
     ],
     "added": "2026-11-20T13:56:45.739142+00:00",
     "order": 2
@@ -76,13 +143,26 @@
     "hidden": false,
     "category": "Miniatures",
     "group": "Table Stands",
-    "medium": "Handmade miniature",
-    "description": "A handmade miniature, crafted with tiny details and lots of patience.",
+    "medium": "Miniature",
+    "short": "Little scooter planters, each carrying a tiny green plant.",
+    "highlights": [
+      "Miniature scooter planters, each with a small green plant",
+      "Hand-made and hand-painted in assorted colours",
+      "Suitable for desks, window sills and shelves"
+    ],
+    "description": "Set of miniature scooter planters, each carrying a small green plant. Hand-made and hand-painted.",
+    "details": {
+      "Made with": "Hand-made and hand-painted scooters with tiny plants",
+      "Colours": "Lilac, teal, grey, yellow, white",
+      "Size": ""
+    },
     "accent": "#BFDDF7",
-    "ratio": 1.0,
-    "image": "/art_images/miniatures/table-stands/scooties/Scooties.jpeg",
+    "ratio": 1.4,
     "images": [
-      "/art_images/miniatures/table-stands/scooties/Scooties.jpeg"
+      {
+        "desktop": "/art_images/desktop/miniatures/table-stands/scooties/Scooties.webp",
+        "mobile": "/art_images/mobile/miniatures/table-stands/scooties/Scooties.webp"
+      }
     ],
     "added": "2026-11-20T13:56:45.741328+00:00",
     "order": 3
@@ -97,12 +177,26 @@
     "category": "Mandala Art",
     "group": "",
     "medium": "Dot mandala",
-    "description": "A hand-painted dot mandala, made one dot at a time.",
+    "short": "Hand-painted dot mandala wall clock in midnight blue and gold.",
+    "highlights": [
+      "Hand-painted dot mandala wall clock",
+      "Midnight blue face with fine blue and white dot work",
+      "Golden hands with clear numerals",
+      "Each clock is painted dot by dot, so small variations are part of its handmade character"
+    ],
+    "description": "Hand-painted dot mandala wall clock with a midnight blue face and golden hands.",
+    "details": {
+      "Made with": "Dot mandala painted by hand on a round clock base",
+      "Colours": "Midnight blue, sky blue, white, gold",
+      "Size": ""
+    },
     "accent": "#FFE6A8",
-    "ratio": 1.0,
-    "image": "/art_images/mandala_art/blue_clock.jpeg",
+    "ratio": 0.747,
     "images": [
-      "/art_images/mandala_art/blue_clock.jpeg"
+      {
+        "desktop": "/art_images/desktop/mandala_art/blue_clock.webp",
+        "mobile": "/art_images/mobile/mandala_art/blue_clock.webp"
+      }
     ],
     "added": "2026-11-20T13:56:45.739142+00:00",
     "order": 4
@@ -117,12 +211,26 @@
     "category": "Mandala Art",
     "group": "",
     "medium": "Dot mandala",
-    "description": "A hand-painted dot mandala, made one dot at a time.",
+    "short": "Hand-painted dot mandala wall clock in brown, cream and gold.",
+    "highlights": [
+      "Hand-painted dot mandala wall clock",
+      "Brown face with cream and gold dot work radiating from the centre",
+      "Slim white hands with clear numerals",
+      "Each clock is painted dot by dot, so small variations are part of its handmade character"
+    ],
+    "description": "Hand-painted dot mandala wall clock with a brown face, cream and gold detailing and white hands.",
+    "details": {
+      "Made with": "Dot mandala painted by hand on a round clock base",
+      "Colours": "Chocolate brown, cream, gold",
+      "Size": ""
+    },
     "accent": "#FFD3C2",
-    "ratio": 1.0,
-    "image": "/art_images/mandala_art/brown_clock.jpeg",
+    "ratio": 0.75,
     "images": [
-      "/art_images/mandala_art/brown_clock.jpeg"
+      {
+        "desktop": "/art_images/desktop/mandala_art/brown_clock.webp",
+        "mobile": "/art_images/mobile/mandala_art/brown_clock.webp"
+      }
     ],
     "added": "2026-11-20T13:56:45.739142+00:00",
     "order": 5
@@ -137,12 +245,26 @@
     "category": "Mandala Art",
     "group": "",
     "medium": "Dot mandala",
-    "description": "A hand-painted dot mandala, made one dot at a time.",
+    "short": "Hand-painted dot mandala wall clock in black, red and gold.",
+    "highlights": [
+      "Hand-painted dot mandala wall clock",
+      "Black face with a red, orange and gold mandala ring",
+      "Golden hands with clear numerals",
+      "Each clock is painted dot by dot, so small variations are part of its handmade character"
+    ],
+    "description": "Hand-painted dot mandala wall clock with a black face and a red, orange and gold mandala ring.",
+    "details": {
+      "Made with": "Dot mandala painted by hand on a round clock base",
+      "Colours": "Black, red, orange, gold",
+      "Size": ""
+    },
     "accent": "#F8C8DC",
-    "ratio": 1.0,
-    "image": "/art_images/mandala_art/red_n_gold_clock.jpg",
+    "ratio": 0.747,
     "images": [
-      "/art_images/mandala_art/red_n_gold_clock.jpg"
+      {
+        "desktop": "/art_images/desktop/mandala_art/red_n_gold_clock.webp",
+        "mobile": "/art_images/mobile/mandala_art/red_n_gold_clock.webp"
+      }
     ],
     "added": "2026-11-20T13:56:45.739142+00:00",
     "order": 6
@@ -157,14 +279,35 @@
     "category": "Resin",
     "group": "Chess",
     "medium": "Resin art",
-    "description": "Handcrafted resin art, poured and finished by hand.",
+    "short": "A glossy resin chess set with clear and black pieces.",
+    "highlights": [
+      "Resin chess board and pieces with a glossy finish",
+      "Clear and black pieces on a black and white board",
+      "Cast and finished by hand",
+      "Suitable for play or display"
+    ],
+    "description": "Glossy resin chess set with clear and black pieces on a black and white board, finished by hand.",
+    "details": {
+      "Made with": "Cast resin, finished by hand",
+      "Pieces": "Clear and black",
+      "Board": "Black and white squares, glossy finish",
+      "Size": ""
+    },
     "accent": "#BFE8DA",
-    "ratio": 1.0,
-    "image": "/art_images/resin/chess/chess1.jpg",
+    "ratio": 0.75,
     "images": [
-      "/art_images/resin/chess/chess1.jpg",
-      "/art_images/resin/chess/chess2.jpg",
-      "/art_images/resin/chess/chess3.jpg"
+      {
+        "desktop": "/art_images/desktop/resin/chess/chess1.webp",
+        "mobile": "/art_images/mobile/resin/chess/chess1.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/resin/chess/chess2.webp",
+        "mobile": "/art_images/mobile/resin/chess/chess2.webp"
+      },
+      {
+        "desktop": "/art_images/desktop/resin/chess/chess3.webp",
+        "mobile": "/art_images/mobile/resin/chess/chess3.webp"
+      }
     ],
     "added": "2026-11-20T13:56:45.741328+00:00",
     "order": 7

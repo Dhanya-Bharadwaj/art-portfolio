@@ -1,164 +1,3 @@
-# import os
-# import secrets
-# import uuid
-
-# from fastapi import FastAPI, Header, HTTPException
-# from fastapi.middleware.cors import CORSMiddleware
-# from pydantic import BaseModel, Field
-
-# import db
-# import payments
-
-# SHIPPING_FEE = int(os.getenv("SHIPPING_FEE", "150"))
-# FREE_SHIPPING_OVER = int(os.getenv("FREE_SHIPPING_OVER", "0"))  # 0 = never free
-# ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
-
-# app = FastAPI(title="Art Shop API")
-# app.add_middleware(
-#     CORSMiddleware,
-#     allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")],
-#     allow_methods=["*"],
-#     allow_headers=["*"],
-# )
-
-
-# class Customer(BaseModel):
-#     name: str = Field(min_length=2, max_length=80)
-#     email: str = Field(pattern=r"^\S+@\S+\.\S+$", max_length=120)
-#     phone: str = Field(min_length=7, max_length=15)
-#     address: str = Field(min_length=5, max_length=300)
-#     city: str = Field(min_length=2, max_length=80)
-#     state: str = Field(min_length=2, max_length=80)
-#     pincode: str = Field(min_length=4, max_length=10)
-
-
-# class OrderItem(BaseModel):
-#     id: str
-#     qty: int = Field(ge=1, le=10)
-
-
-# class OrderIn(BaseModel):
-#     items: list[OrderItem] = Field(min_length=1, max_length=20)
-#     customer: Customer
-
-
-# class VerifyIn(BaseModel):
-#     order_id: str
-#     razorpay_payment_id: str = ""
-#     razorpay_signature: str = ""
-
-
-# class ContactIn(BaseModel):
-#     name: str = Field(min_length=1, max_length=80)
-#     email: str = Field(min_length=3, max_length=120)
-#     message: str = Field(min_length=1, max_length=2000)
-
-
-# @app.get("/api/health")
-# def health():
-#     return {"ok": True}
-
-
-# @app.get("/api/config")
-# def shop_config():
-#     return {
-#         "currency": payments.CURRENCY,
-#         "shipping_fee": SHIPPING_FEE,
-#         "free_shipping_over": FREE_SHIPPING_OVER,
-#         "payment_mode": payments.MODE,
-#         "razorpay_key_id": payments.KEY_ID if payments.MODE == "razorpay" else "",
-#     }
-
-
-# @app.get("/api/artworks")
-# def list_artworks():
-#     return db.get_artworks()
-
-
-# @app.get("/api/artworks/{art_id}")
-# def get_artwork(art_id: str):
-#     art = db.get_artwork(art_id)
-#     if not art:
-#         raise HTTPException(404, "Artwork not found")
-#     return art
-
-
-# @app.post("/api/orders")
-# def create_order(body: OrderIn):
-#     """Prices and stock always come from the server, never from the browser."""
-#     arts = {a["id"]: a for a in db.get_artworks(fresh=True)}
-#     lines, seen = [], set()
-#     for it in body.items:
-#         if it.id in seen:
-#             raise HTTPException(400, "Duplicate item in order")
-#         seen.add(it.id)
-#         art = arts.get(it.id)
-#         if not art:
-#             raise HTTPException(404, "An item in your cart no longer exists")
-#         if not art.get("price"):
-#             raise HTTPException(409, f'"{art["title"]}" is available on request. Please enquire about it.')
-#         if art.get("stock", 0) < it.qty:
-#             raise HTTPException(409, f'"{art["title"]}" is no longer available in that quantity.')
-#         lines.append({"id": art["id"], "title": art["title"], "price": art["price"], "qty": it.qty})
-
-#     subtotal = sum(l["price"] * l["qty"] for l in lines)
-#     shipping = 0 if FREE_SHIPPING_OVER and subtotal >= FREE_SHIPPING_OVER else SHIPPING_FEE
-#     total = subtotal + shipping
-#     order_id = "ORD-" + uuid.uuid4().hex[:8].upper()
-
-#     try:
-#         gw = payments.create_gateway_order(total * 100, order_id)
-#     except Exception:
-#         raise HTTPException(502, "Payment service is unavailable. Please try again in a moment.")
-
-#     db.save_order({
-#         "order_id": order_id, "status": "created", "gateway_order_id": gw["id"],
-#         "items": lines, "subtotal": subtotal, "shipping": shipping, "total": total,
-#         "currency": payments.CURRENCY, "customer": body.customer.model_dump(),
-#     })
-#     return {
-#         "order_id": order_id, "gateway_order_id": gw["id"], "amount": total * 100,
-#         "currency": payments.CURRENCY, "mode": payments.MODE, "key_id": payments.KEY_ID,
-#     }
-
-
-# @app.post("/api/orders/verify")
-# def verify_order(body: VerifyIn):
-#     order = db.get_order(body.order_id)
-#     if not order:
-#         raise HTTPException(404, "Order not found")
-#     if order["status"] == "paid":
-#         return {"ok": True, "order_id": order["order_id"]}
-#     if not payments.verify_signature(order["gateway_order_id"], body.razorpay_payment_id, body.razorpay_signature):
-#         raise HTTPException(400, "Payment could not be verified.")
-#     order, ok = db.mark_paid(body.order_id, body.razorpay_payment_id or "demo")
-#     if not ok:
-#         raise HTTPException(409, "Sorry, this piece was just bought by someone else. Your payment will be refunded.")
-#     return {"ok": True, "order_id": order["order_id"]}
-
-
-# @app.post("/api/contact")
-# def contact(body: ContactIn):
-#     # messages are stored as orders-like records in local mode via a simple file
-#     import json
-#     from datetime import datetime, timezone
-
-#     record = {**body.model_dump(), "created_at": datetime.now(timezone.utc).isoformat()}
-#     if db.USE_FIRESTORE:
-#         db._firestore().collection("messages").add(record)
-#     else:
-#         with open(db.DATA_DIR / "messages.jsonl", "a", encoding="utf-8") as f:
-#             f.write(json.dumps(record) + "\n")
-#     return {"ok": True}
-
-
-# @app.get("/api/admin/orders")
-# def admin_orders(x_admin_token: str = Header(default="")):
-#     if not ADMIN_TOKEN or not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
-#         raise HTTPException(403, "Forbidden")
-#     return db.list_orders()
-
-
 import json
 import os
 import re
@@ -179,6 +18,8 @@ import notify
 import payments
 
 HOME_STATE = os.getenv("HOME_STATE", "Karnataka").strip()
+# false = a new review waits until you approve it (Firebase console > reviews > set approved = true). true = shows straight away.
+REVIEWS_AUTO_APPROVE = os.getenv("REVIEWS_AUTO_APPROVE", "false").strip().lower() == "true"
 SHIPPING_FEE = int(os.getenv("SHIPPING_FEE", "150"))                # parcels inside HOME_STATE
 SHIPPING_FEE_OTHER = int(os.getenv("SHIPPING_FEE_OTHER", "350"))    # parcels to every other state
 FREE_SHIPPING_OVER = int(os.getenv("FREE_SHIPPING_OVER", "0"))  # 0 = never free
@@ -262,6 +103,18 @@ class VerifyIn(BaseModel):
 class TrackIn(BaseModel):
     id: str = Field(min_length=1, max_length=120)
     event: Literal["view", "cart"]
+
+
+class ReviewIn(BaseModel):
+    name: str = Field(min_length=2, max_length=60)
+    rating: int = Field(ge=1, le=5)
+    text: str = Field(min_length=10, max_length=800)
+    art_id: str | None = Field(default=None, max_length=120)   # which piece it is about (optional)
+    website: str = Field(default="", max_length=200)            # hidden "honeypot" box: people leave it empty, spam bots fill it in
+
+
+class ReviewActionIn(BaseModel):
+    action: Literal["approve", "hide", "delete"]
 
 
 class ContactIn(BaseModel):
@@ -470,6 +323,63 @@ def track(body: TrackIn):
     return {"ok": True}
 
 
+# ---------- reviews ----------
+_review_times: dict[str, list[float]] = {}   # who wrote a review lately (kept in memory only)
+
+
+def _too_many_reviews(request: Request) -> bool:
+    """At most 3 reviews per hour from one connection, so nobody can flood the page."""
+    import hashlib
+    import time
+
+    ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip()) or (request.client.host if request.client else "?")
+    who = hashlib.sha256(ip.encode()).hexdigest()[:16]
+    now = time.time()
+    recent = [t for t in _review_times.get(who, []) if now - t < 3600]
+    if len(recent) >= 3:
+        _review_times[who] = recent
+        return True
+    _review_times[who] = recent + [now]
+    return False
+
+
+def _public_review(r: dict) -> dict:
+    return {"id": r["id"], "name": r.get("name", ""), "rating": r.get("rating", 5), "text": r.get("text", ""),
+            "art_id": r.get("art_id") or "", "art_title": r.get("art_title") or "", "created_at": r.get("created_at", "")}
+
+
+@app.get("/api/reviews")
+def list_reviews():
+    """The approved reviews, newest first, plus the average rating."""
+    rows = [_public_review(r) for r in db.list_reviews(approved_only=True)][:100]
+    average = round(sum(r["rating"] for r in rows) / len(rows), 1) if rows else 0
+    return {"reviews": rows, "count": len(rows), "average": average}
+
+
+@app.post("/api/reviews")
+def add_review(body: ReviewIn, request: Request):
+    if body.website.strip():            # a bot filled in the hidden box: pretend it worked
+        return {"ok": True, "pending": True}
+    text = re.sub(r"[ \t]+", " ", body.text.strip())
+    name = re.sub(r"\s+", " ", body.name.strip())
+    if len(name) < 2 or len(text) < 10:
+        raise HTTPException(400, "Please add your name and a few words about the piece.")
+    if re.search(r"https?://|www\.|\.com\b", text, re.I):
+        raise HTTPException(400, "Please leave web links out of your review.")
+    if _too_many_reviews(request):
+        raise HTTPException(429, "Thank you! You have sent a few reviews already. Please try again later.")
+
+    art = db.get_artwork(body.art_id) if body.art_id else None
+    record = {
+        "name": name, "rating": body.rating, "text": text,
+        "art_id": art["id"] if art else "", "art_title": art["title"] if art else "",
+        "approved": REVIEWS_AUTO_APPROVE,
+    }
+    record["id"] = db.add_review(record)
+    _safely(notify.new_review, record)   # lands in your inbox
+    return {"ok": True, "pending": not REVIEWS_AUTO_APPROVE}
+
+
 @app.post("/api/contact")
 def contact(body: ContactIn):
     # messages are stored as orders-like records in local mode via a simple file
@@ -639,3 +549,30 @@ def admin_stats(x_admin_token: str = Header(default="")):
             "score": a.get("popularity", 0),
         })
     return sorted(rows, key=lambda r: r["score"], reverse=True)
+
+
+@app.post("/api/admin/refresh")
+def admin_refresh(x_admin_token: str = Header(default="")):
+    """After editing the Firebase console: forget the saved copies so the website shows the change right now."""
+    if not ADMIN_TOKEN or not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
+        raise HTTPException(403, "Forbidden")
+    db.clear_cache()
+    return {"ok": True, "pieces": len(db.get_artworks(fresh=True))}
+
+
+@app.get("/api/admin/reviews")
+def admin_reviews(x_admin_token: str = Header(default="")):
+    """Every review, including the ones waiting for you (approved = false)."""
+    if not ADMIN_TOKEN or not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
+        raise HTTPException(403, "Forbidden")
+    return db.list_reviews(approved_only=False)
+
+
+@app.post("/api/admin/reviews/{review_id}")
+def admin_review_action(review_id: str, body: ReviewActionIn, x_admin_token: str = Header(default="")):
+    """action = approve (shows on the site), hide (takes it off the site) or delete."""
+    if not ADMIN_TOKEN or not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
+        raise HTTPException(403, "Forbidden")
+    if not db.set_review(review_id, approved=body.action == "approve", delete=body.action == "delete"):
+        raise HTTPException(404, "Review not found")
+    return {"ok": True}

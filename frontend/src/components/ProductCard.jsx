@@ -4,9 +4,9 @@ import AddButton from "./AddButton";
 import EnquireButton from "./EnquireButton";
 import { useCart } from "../cart";
 import { useViewer } from "../viewer";
-import { hasPrice, metaLine, priceLabel, stockNote } from "../format";
+import { hasPrice, metaLine, priceLabel } from "../format";
 
-export default function ProductCard({ art, uniform = false }) {
+export default function ProductCard({ art, tag = "" }) {
   const { shop } = useCart();
   const { openArt } = useViewer();
   const x = useMotionValue(0);
@@ -27,15 +27,16 @@ export default function ProductCard({ art, uniform = false }) {
     <figure className={art.stock > 0 ? "card" : "card is-sold"} style={{ "--accent": art.accent }}>
       <motion.div className="tilt" style={{ rotateX, rotateY, transformPerspective: 900 }} onMouseMove={onMove} onMouseLeave={onLeave}>
         <button className="card-btn" onClick={() => openArt(art.id)} aria-label={`View ${art.title}`}>
-          <div className="frame" style={{ aspectRatio: uniform ? "4 / 5" : art.ratio }}>
+          <div className="frame" style={{ aspectRatio: "4 / 5" }}>
             <Slideshow art={art} auto />
             {art.stock <= 0 && <span className="sold-badge">Sold</span>}
+            {tag && art.stock > 0 && <span className="rank-tag">{tag}</span>}
           </div>
         </button>
         <figcaption>
           <span className="card-title">{art.title}</span>
           <span className="card-meta">{metaLine(art)}</span>
-          <span className="card-meta">{stockNote(art)}</span>
+          {art.short && <span className="card-short">{art.short}</span>}
           <div className="buy-row">
             <span className={hasPrice(art) ? "price" : "price ask"}>{priceLabel(art, shop.currency)}</span>
             {art.stock > 0 && (hasPrice(art) ? <AddButton art={art} /> : <EnquireButton art={art} />)}

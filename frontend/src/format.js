@@ -5,11 +5,12 @@ export const money = (n, currency = "INR") =>
 
 export const priceLabel = (a, currency) => (hasPrice(a) ? money(a.price, currency) : "Price on request");
 
+// The small label shown on a card. We never show how many are left, just that it is handmade.
 export function stockNote(art) {
   if (art.stock <= 0) return "Sold";
   if (art.type === "Made to order") return "Made to order";
-  if (art.type === "Print") return art.stock <= 5 ? `Print, only ${art.stock} left` : "Print";
-  return art.stock === 1 ? "Handmade, one of one" : `Handmade, ${art.stock} available`;
+  if (art.type === "Print") return "Print";
+  return "Handmade";
 }
 
 // "Table Stands · Handmade miniature"
@@ -23,7 +24,7 @@ export function categoriesOf(artworks) {
     if (!map.has(a.category)) map.set(a.category, { name: a.category, count: 0, covers: [], accent: a.accent });
     const c = map.get(a.category);
     c.count += 1;
-    c.covers.push(a.image);
+    c.covers.push(coverOf(a));
   }
   return [...map.values()];
 }
@@ -55,17 +56,24 @@ export function shippingFor(shop, state, subtotal) {
   return state.trim().toLowerCase() === home ? shop.shipping_fee : (shop.shipping_fee_other ?? 350);
 }
 
-// Small, fast copies of the photos are made by tools/optimize_images.py:
-//   /art_images/miniatures/food/dosa.jpg  ->  /art_opt/miniatures/food/dosa-960.webp   (and -480, -1600)
-const WIDTHS = [480, 960, 1600]; // keep in step with WIDTHS in tools/optimize_images.py
-export function optimizedSrc(src, width = 960) {
-  if (!src || !src.startsWith("/art_images/")) return src;
-  return src.replace(/^\/art_images\//, "/art_opt/").replace(/\.[^./]+$/, `-${width}.webp`);
+// ---------- photos ----------
+// artworks.json lists every photo as { "desktop": "/art_images/desktop/...", "mobile": "/art_images/mobile/..." }.
+// Phones (screens up to 700px wide) get the "mobile" file, everything bigger gets the "desktop" file.
+export const PHONE_QUERY = "(max-width: 700px)";
+
+// Accepts a { desktop, mobile } block (or, for old data, a plain text link) and always returns both links.
+export function photo(entry) {
+  if (!entry) return { desktop: "", mobile: "" };
+  if (typeof entry === "string") return { desktop: entry, mobile: entry };
+  const desktop = entry.desktop || entry.mobile || "";
+  return { desktop, mobile: entry.mobile || desktop };
 }
-export function optimizedSrcSet(src) {
-  if (!src || !src.startsWith("/art_images/")) return undefined;
-  return WIDTHS.map((w) => `${optimizedSrc(src, w)} ${w}w`).join(", ");
-}
+export const photosOf = (art) => (art.images?.length ? art.images : art.image ? [art.image] : []).map(photo);
+export const coverOf = (art) => photosOf(art)[0] || photo(null);
+
+// The link that fits THIS screen (used for preloading and small thumbnails).
+export const isPhone = () => typeof window !== "undefined" && window.matchMedia(PHONE_QUERY).matches;
+export const srcFor = (entry) => (isPhone() ? photo(entry).mobile : photo(entry).desktop);
 
 // Turns the state name that India Post or OpenStreetMap gives us into one from our own list ("" if there is no match).
 const STATE_ALIASES = {

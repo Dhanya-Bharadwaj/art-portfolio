@@ -66,8 +66,8 @@ export default function Carousel({ artworks }) {
           </div>
         </div>
         <div className="rail" ref={rail} onScroll={onScroll} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} onClickCapture={swallowClick}>
-          {items.map((a) => (
-            <div className="rail-item" key={a.id}><ProductCard art={a} uniform /></div>
+          {items.map((a, i) => (
+            <div className="rail-item" key={a.id}><ProductCard art={a} tag={a.popularity > 0 && i < 3 ? (i === 0 ? "Most loved" : "Popular") : ""} /></div>
           ))}
         </div>
         <div className="rail-progress" aria-hidden="true"><i style={{ transform: `scaleX(${0.2 + progress * 0.8})` }} /></div>

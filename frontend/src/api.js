@@ -24,6 +24,9 @@ export const getShopConfig = () => request("/api/config").catch(() => DEFAULT_SH
 export const createOrder = (payload, token) =>
   request("/api/orders", { method: "POST", body: JSON.stringify(payload), headers: token ? { Authorization: `Bearer ${token}` } : {} });
 export const verifyOrder = (payload) => request("/api/orders/verify", { method: "POST", body: JSON.stringify(payload) });
+// Customer reviews: only approved ones come back. A new review may wait for the shop owner to approve it.
+export const getReviews = () => request("/api/reviews");
+export const sendReview = (payload) => request("/api/reviews", { method: "POST", body: JSON.stringify(payload) });
 export const sendMessage = (payload) => request("/api/contact", { method: "POST", body: JSON.stringify(payload) });
 
 // Following orders: with the order number + the email or phone used, or as a logged-in customer

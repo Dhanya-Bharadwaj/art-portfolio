@@ -8,10 +8,6 @@ import { useViewer } from "../viewer";
 
 const DURATION = 5500;
 
-const introDelay = () => {
-  try { return sessionStorage.getItem("seen-intro") ? 0.15 : 1.7; } catch { return 0.15; }
-};
-
 const letters = {
   hidden: { y: "120%", scale: 0.6 },
   show: { y: 0, scale: 1, transition: { type: "spring", damping: 10, stiffness: 130 } },
@@ -48,7 +44,7 @@ function DeckCard({ art, off, n, onOpen, onPick, onSwipe }) {
       aria-label={active ? `View ${art.title}` : `Show ${art.title}`}
       onKeyDown={(e) => e.key === "Enter" && (active ? onOpen() : onPick())}
     >
-      <div className="deck-img"><ArtImage art={art} sizes="(max-width: 700px) 64vw, 360px" priority={active} /></div>
+      <div className="deck-img"><ArtImage art={art} priority={active} /></div>
     </motion.div>
   );
 }
@@ -74,7 +70,7 @@ export default function HeroSlider({ artworks }) {
   const [paused, setPaused] = useState(false);
   const cur = slides[index];
   const words = artist.name.split(" ");
-  const delay = introDelay();
+  const delay = 0.05; // the page starts straight away
 
   const go = useCallback((d) => setIndex((i) => (i + d + n) % n), [n]);
 

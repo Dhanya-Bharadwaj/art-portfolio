@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import ArtImage from "./ArtImage";
-import { optimizedSrc, optimizedSrcSet } from "../format";
+import { photosOf, srcFor } from "../format";
 
 const VARIANTS = {
   fade: { enter: () => ({ opacity: 0, scale: 1.06 }), center: { opacity: 1, scale: 1 }, exit: () => ({ opacity: 0 }) },
@@ -17,8 +17,8 @@ const Chevron = ({ left }) => (
 // The "moving images" of a card. Fills its parent box.
 //  auto   : changes picture by itself (only while on screen)
 //  index/onChange : let a parent control it (used by the artwork viewer)
-export default function Slideshow({ art, auto = false, interval = 3200, effect = "fade", fit = "cover", index, onChange, arrows = false, swipe = false, badge = false, dots = true, sizes, priority = false }) {
-  const images = art.images?.length ? art.images : [art.image];
+export default function Slideshow({ art, auto = false, interval = 3200, effect = "fade", fit = "cover", index, onChange, arrows = false, swipe = false, badge = false, dots = true, priority = false }) {
+  const images = photosOf(art);
   const n = images.length;
   const [inner, setInner] = useState(0);
   const i = Math.min(index ?? inner, n - 1);
@@ -45,13 +45,8 @@ export default function Slideshow({ art, auto = false, interval = 3200, effect =
 
   useEffect(() => {
     if (n > 1) {
-      // preload the next picture, using the same small copy the screen will pick
-      const next = images[(i + 1) % n];
-      const img = new Image();
-      if (sizes) img.sizes = sizes;
-      const set = optimizedSrcSet(next);
-      if (set) img.srcset = set;
-      img.src = optimizedSrc(next, 960);
+      // load the next picture in the background (the phone copy on phones, the desktop copy on big screens)
+      new Image().src = srcFor(images[(i + 1) % n]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, n]);
@@ -68,7 +63,7 @@ export default function Slideshow({ art, auto = false, interval = 3200, effect =
             else if (info.offset.x > 60) step(-1);
           }}
         >
-          <ArtImage art={{ ...art, image: images[i] }} sizes={sizes} priority={priority} />
+          <ArtImage art={art} image={images[i]} priority={priority} />
         </motion.div>
       </AnimatePresence>
 

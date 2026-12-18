@@ -8,7 +8,7 @@ function Word({ word, range, progress, still }) {
   return <motion.span className="w" style={{ opacity: still ? 1 : opacity }}>{word} </motion.span>;
 }
 
-function Counter({ to }) {
+function Counter({ to, suffix = "" }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
   const [v, setV] = useState(0);
@@ -17,7 +17,7 @@ function Counter({ to }) {
     const c = animate(0, to, { duration: 1.6, ease: "easeOut", onUpdate: (x) => setV(Math.round(x)) });
     return () => c.stop();
   }, [inView, to]);
-  return <span ref={ref}>{v}</span>;
+  return <span ref={ref}>{v}{suffix}</span>;
 }
 
 export default function Intro({ artworks }) {
@@ -28,7 +28,7 @@ export default function Intro({ artworks }) {
 
   const stats = [
     { label: "Pieces in the shop", value: artworks.length, tone: "pink" },
-    { label: "Available right now", value: artworks.filter((a) => a.stock > 0).length, tone: "mint" },
+    { label: "Handmade", value: 100, suffix: "%", tone: "mint" },
     { label: "Categories", value: new Set(artworks.map((a) => a.category)).size, tone: "sky" },
   ];
 
@@ -42,7 +42,7 @@ export default function Intro({ artworks }) {
       <div className="stats">
         {stats.map((s, i) => (
           <Reveal key={s.label} dir="up" delay={i * 0.12} className={`stat ${s.tone}`}>
-            <strong><Counter to={s.value} /></strong>
+            <strong><Counter to={s.value} suffix={s.suffix} /></strong>
             <span>{s.label}</span>
           </Reveal>
         ))}

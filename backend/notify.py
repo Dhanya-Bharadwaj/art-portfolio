@@ -295,6 +295,28 @@ def contact_message(record: dict) -> dict:
     })
 
 
+# ---------- a new customer review ----------
+def new_review(record: dict) -> dict:
+    """Someone left a review on the website. Tells you, and (if it is waiting) how to publish it."""
+    e = html.escape
+    name, rating, message = record["name"], int(record.get("rating", 5)), record["text"]
+    stars = "\u2605" * rating + "\u2606" * (5 - rating)
+    about = record.get("art_title") or ""
+    waiting = not record.get("approved")
+    how = ("This review is waiting for you. To publish it: Firebase console > Firestore > reviews > open it > set approved to true "
+           "(the website shows it within a minute).") if waiting else "It is already live on your website."
+
+    text = f"{name} left a {rating}-star review{' about ' + about if about else ''}.\n\n{message}\n\n{how}"
+    body = (f"<div style='font-size:18px;font-weight:700;color:{INK};'>{e(name)}</div>"
+            f"<div style='color:#e0a030;font-size:20px;letter-spacing:2px;'>{stars}</div>"
+            + (f"<div style='color:{MUTED};font-size:14px;'>About: {e(about)}</div>" if about else ""))
+    note = (f"<div style='background:{PALE};border-left:4px solid {LAVENDER};border-radius:6px 14px 14px 6px;padding:14px 18px;"
+            f"color:{INK};white-space:pre-wrap;line-height:1.65;'>{e(message)}</div>")
+    inner = f"{body}{_section('Their review', note)}<div style='color:{MUTED};font-size:14px;'>{e(how)}</div>"
+    page = _frame("New review", "You have a new review", inner, message[:90])
+    return _run_all({"email": lambda: _send_email(f"New {rating}-star review from {name}", text, page, from_name=name)})
+
+
 # ---------- emails to the CUSTOMER ----------
 def _site() -> str:
     return (_env("SITE_URL") or "https://dcolorheist.vercel.app").rstrip("/")

@@ -31,6 +31,7 @@ export default function Nav() {
 
       <div className={menu ? "nav-links open" : "nav-links"} onClick={() => setMenu(false)}>
         <a href="#work">Work</a>
+        <a href="#reviews">Reviews</a>
         <a href="#how">How it works</a>
         <a href="#about">About</a>
         <a href="#contact">Contact</a>

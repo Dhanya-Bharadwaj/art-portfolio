@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import ProductCard from "./ProductCard";
 import SectionTitle from "./SectionTitle";
+import Select from "./Select";
 import { categoriesOf, hasPrice } from "../format";
 
 export default function Gallery({ artworks, category, setCategory }) {
@@ -53,14 +54,14 @@ export default function Gallery({ artworks, category, setCategory }) {
           ))}
           <button className={availableOnly ? "chip on" : "chip"} onClick={() => setAvailableOnly(!availableOnly)} aria-pressed={availableOnly}>Available only</button>
         </div>
-        <label className="sort">
-          <span>Sort</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="featured">Featured</option>
-            <option value="low">Price: low to high</option>
-            <option value="high">Price: high to low</option>
-          </select>
-        </label>
+        <Select
+          className="sort" label="Sort" value={sort} onChange={setSort}
+          options={[
+            { value: "featured", label: "Featured" },
+            { value: "low", label: "Price: low to high" },
+            { value: "high", label: "Price: high to low" },
+          ]}
+        />
       </div>
 
       {shown.length === 0 && <p className="loading">Nothing matches those filters.</p>}

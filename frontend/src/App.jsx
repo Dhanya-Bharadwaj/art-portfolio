@@ -5,7 +5,6 @@ import { CartProvider, useCart } from "./cart";
 import { AccountProvider } from "./account";
 import { OrdersProvider, useOrders } from "./orders";
 import { ViewerProvider } from "./viewer";
-import Loader from "./components/Loader";
 import ScrollProgress from "./components/ScrollProgress";
 import Nav from "./components/Nav";
 import MobileBar from "./components/MobileBar";
@@ -17,6 +16,7 @@ import Gallery from "./components/Gallery";
 import Process from "./components/Process";
 import ShopInfo from "./components/ShopInfo";
 import About from "./components/About";
+import Reviews from "./components/Reviews";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 import CartDrawer from "./components/CartDrawer";
@@ -55,10 +55,12 @@ export default function App() {
     <OrdersProvider>
     <CartProvider artworks={artworks || []} shop={shop}>
       <ViewerProvider artworks={artworks || []}>
-        <Loader ready={!!artworks || loadError} />
         <ScrollProgress />
         <Nav />
 
+        {!artworks && !loadError && (
+          <div className="state-msg" role="status" aria-label="Loading"><span className="spinner" /></div>
+        )}
         {loadError && (
           <div className="state-msg">
             <h2>We couldn't load the shop</h2>
@@ -74,10 +76,11 @@ export default function App() {
           <>
             <HeroSlider artworks={artworks} />
             <main>
+              <Carousel artworks={artworks} />
               <Intro artworks={artworks} />
               <Categories artworks={artworks} onPick={setCategory} />
-              <Carousel artworks={artworks} />
               <Gallery artworks={artworks} category={category} setCategory={setCategory} />
+              <Reviews artworks={artworks} />
               <Process />
               <ShopInfo />
               <About />
